@@ -7,6 +7,8 @@ from plotly.subplots import make_subplots
 import sympy as sp
 from datetime import datetime, timedelta
 import time
+import logging
+from typing import Dict, List, Optional
 
 from omni_engine import OMNIEngine
 from quantum_kernel import QuantumKernel
@@ -15,10 +17,16 @@ from utils import format_number, create_gauge_chart, create_domain_breakdown
 from bilevel_optimizer import BiLevelOptimizer
 from omega_derivations import OmegaMathematicalDerivations
 from execution_engine import ExecutionEngine, MarketConditions, RiskParameters, ExecutionThresholds
+from self_optimizer import SelfOrganizingOptimizer
+from live_data_fetcher import LiveDataFetcher, create_market_data_generator
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Configure page
 st.set_page_config(
-    page_title="OMNI Indicator Dashboard",
+    page_title="OMNI Indicator - Self-Organizing System",
     page_icon="🧠",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -31,84 +39,173 @@ if 'quantum_kernel' not in st.session_state:
     st.session_state.quantum_kernel = QuantumKernel()
 if 'data_generator' not in st.session_state:
     st.session_state.data_generator = DataGenerator()
-if 'historical_data' not in st.session_state:
-    st.session_state.historical_data = st.session_state.data_generator.generate_historical_data(1000)
 if 'execution_engine' not in st.session_state:
     st.session_state.execution_engine = ExecutionEngine()
 if 'omega_derivations' not in st.session_state:
     st.session_state.omega_derivations = OmegaMathematicalDerivations()
+if 'live_fetcher' not in st.session_state:
+    st.session_state.live_fetcher = LiveDataFetcher()
+if 'self_optimizer' not in st.session_state:
+    st.session_state.self_optimizer = SelfOrganizingOptimizer(
+        st.session_state.omni_engine,
+        st.session_state.quantum_kernel,
+        st.session_state.execution_engine
+    )
+if 'ticker_symbol' not in st.session_state:
+    st.session_state.ticker_symbol = "SPY"
+if 'market_data' not in st.session_state:
+    st.session_state.market_data = None
+if 'optimization_started' not in st.session_state:
+    st.session_state.optimization_started = False
+
+def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, float]:
+    """Extract OMNI features from live market data"""
+    if len(market_data) < 20:
+        # Return default features if insufficient data
+        return {f'feature_{i}': 0.5 for i in range(9)}
+    
+    # Latest data point
+    latest = market_data.iloc[-1]
+    
+    # Price action features
+    returns = market_data['close'].pct_change()
+    price_momentum = returns.rolling(20).mean().iloc[-1] * 100
+    price_acceleration = returns.diff().rolling(10).mean().iloc[-1] * 100
+    
+    # Volume features
+    volume_ratio = latest['volume'] / market_data['volume'].rolling(20).mean().iloc[-1]
+    volume_trend = market_data['volume'].rolling(20).apply(lambda x: np.polyfit(range(len(x)), x, 1)[0]).iloc[-1]
+    
+    # Technical indicators
+    rsi = latest.get('rsi', 50)
+    macd = latest.get('macd', 0)
+    
+    # Volatility features
+    volatility = returns.rolling(20).std().iloc[-1] * np.sqrt(252)
+    volatility_percentile = latest.get('volatility_percentile', 0.5)
+    
+    # Liquidity features
+    liquidity_score = latest.get('liquidity_score', 0.5)
+    spread_estimate = latest.get('spread_estimate', 0.001)
+    
+    # Market microstructure
+    high_low_ratio = (latest['high'] - latest['low']) / latest['close']
+    close_position = (latest['close'] - latest['low']) / (latest['high'] - latest['low']) if latest['high'] != latest['low'] else 0.5
+    
+    # Calculate features for 9 domains
+    features = {
+        'feature_0': np.tanh(price_momentum),  # Price Action
+        'feature_1': np.tanh(volume_ratio - 1),  # Volume
+        'feature_2': 0.5,  # Fundamentals (placeholder for real fundamental data)
+        'feature_3': np.tanh(volatility - 0.15),  # Quantitative
+        'feature_4': close_position - 0.5,  # Order Flow proxy
+        'feature_5': (rsi - 50) / 50,  # Sentiment
+        'feature_6': liquidity_score - 0.5,  # Liquidity
+        'feature_7': np.tanh(macd),  # ML Predictions proxy
+        'feature_8': np.tanh(high_low_ratio - 0.02)  # Behavioral proxy
+    }
+    
+    # Ensure all features are within reasonable bounds
+    for key in features:
+        features[key] = np.clip(features[key], -1, 1)
+    
+    return features
 
 def main():
     # Header
-    st.title("🧠 OMNI Indicator Dashboard")
-    st.markdown("### Quantum-Classical Hybrid Financial Intelligence System")
+    st.title("🧠 OMNI Indicator - Self-Organizing Intelligence")
+    st.markdown("### Autonomous Quantum-Classical Hybrid Financial Trading System")
     
-    # Sidebar controls
+    # Sidebar - Self-Organizing Status Panel
     with st.sidebar:
-        st.header("Control Panel")
+        st.header("🔮 Self-Organizing Status")
         
-        # Lambda weights for 9 domains
-        st.subheader("Domain Weights (λ)")
-        domain_names = [
-            "Price Action", "Volume", "Fundamentals", "Quantitative",
-            "Order Flow", "Sentiment", "Liquidity", "ML Predictions", "Behavioral"
-        ]
+        # Ticker Input
+        st.subheader("📈 Market Data Source")
+        ticker_input = st.text_input(
+            "Enter Ticker Symbol:",
+            value=st.session_state.ticker_symbol,
+            help="Enter a valid stock ticker symbol (e.g., AAPL, MSFT, SPY)"
+        )
         
-        lambda_weights = {}
-        for i, domain in enumerate(domain_names):
-            lambda_weights[f'lambda_{i+1}'] = st.slider(
-                f"λ{i+1} - {domain}",
-                min_value=0.0,
-                max_value=2.0,
-                value=1.0,
-                step=0.1,
-                key=f"lambda_{i+1}"
-            )
+        if st.button("🚀 Load Live Data"):
+            if ticker_input:
+                with st.spinner(f"Loading data for {ticker_input}..."):
+                    try:
+                        # Fetch live data
+                        market_data = st.session_state.live_fetcher.fetch_ticker_data(
+                            ticker_input, period="1mo", interval="1h"
+                        )
+                        if not market_data.empty:
+                            st.session_state.ticker_symbol = ticker_input
+                            st.session_state.market_data = market_data
+                            st.success(f"✅ Loaded {len(market_data)} data points for {ticker_input}")
+                            
+                            # Start self-optimization if not already running
+                            if not st.session_state.optimization_started:
+                                data_generator = create_market_data_generator(
+                                    st.session_state.live_fetcher, 
+                                    ticker_input
+                                )
+                                st.session_state.self_optimizer.start_continuous_optimization(
+                                    data_generator, 
+                                    interval=60  # Optimize every minute
+                                )
+                                st.session_state.optimization_started = True
+                        else:
+                            st.error(f"No data available for {ticker_input}")
+                    except Exception as e:
+                        st.error(f"Error loading data: {str(e)}")
         
-        st.subheader("Alpha Weights (α)")
-        alpha_weights = {}
-        for i in range(1, 6):
-            alpha_weights[f'alpha_{i}'] = st.slider(
-                f"α{i} - Kernel Component {i}",
-                min_value=0.0,
-                max_value=2.0,
-                value=1.0,
-                step=0.1,
-                key=f"alpha_{i}"
-            )
+        # Current Optimization State
+        st.subheader("🧬 System State")
         
-        st.subheader("Beta Weights (β)")
-        beta_weights = {}
-        beta_names = ["EWMA", "Mean", "Median", "Mode", "Range"]
-        for i, name in enumerate(beta_names):
-            beta_weights[f'beta_{i+1}'] = st.slider(
-                f"β{i+1} - {name}",
-                min_value=0.0,
-                max_value=2.0,
-                value=1.0,
-                step=0.1,
-                key=f"beta_{i+1}"
-            )
+        opt_summary = st.session_state.self_optimizer.get_optimization_summary()
+        current_state = opt_summary['current_state']
         
-        # Regularization parameters
-        st.subheader("Regularization")
-        gamma_1 = st.slider("γ1 - Model Regularization", 0.0, 1.0, 0.01, 0.001)
-        gamma_2 = st.slider("γ2 - Weight Regularization", 0.0, 1.0, 0.01, 0.001)
-        gamma_3 = st.slider("γ3 - KL Divergence", 0.0, 1.0, 0.01, 0.001)
+        # Display optimization metrics
+        col1, col2 = st.columns(2)
+        with col1:
+            st.metric("Performance Score", f"{current_state['performance_score']:.3f}")
+            st.metric("Market State", current_state['market_state'])
+        with col2:
+            st.metric("Volatility Regime", current_state['volatility_regime'])
+            st.metric("Optimization Cycles", current_state['optimization_iteration'])
         
-        # Real-time toggle
-        real_time = st.checkbox("Real-time Updates", value=False)
+        # Self-Organizing Parameters Display
+        st.subheader("🎯 Auto-Optimized Parameters")
         
-        # Update button
-        if st.button("Update Parameters") or real_time:
-            st.session_state.omni_engine.update_parameters(
-                lambda_weights=lambda_weights,
-                alpha_weights=alpha_weights,
-                beta_weights=beta_weights,
-                gamma_1=gamma_1,
-                gamma_2=gamma_2,
-                gamma_3=gamma_3
-            )
+        # Lambda weights visualization
+        lambda_df = pd.DataFrame({
+            'Domain': ["Price", "Volume", "Fund.", "Quant", "Order", "Sent.", "Liquid.", "ML", "Behav."],
+            'Weight': current_state['lambda_weights']
+        })
+        fig_lambda = px.bar(lambda_df, x='Domain', y='Weight', height=200,
+                           title="Domain Weights (λ) - Self-Optimized")
+        st.plotly_chart(fig_lambda, use_container_width=True)
+        
+        # Performance history
+        if opt_summary['performance_history']:
+            st.subheader("📊 Performance Evolution")
+            perf_data = [h['performance_score'] for h in opt_summary['performance_history']]
+            fig_perf = go.Figure(data=[go.Scatter(y=perf_data, mode='lines+markers')])
+            fig_perf.update_layout(height=200, title="Self-Optimization Performance")
+            st.plotly_chart(fig_perf, use_container_width=True)
+        
+        # System Health
+        st.subheader("💚 System Health")
+        if opt_summary['optimization_running']:
+            st.success("✅ Self-Optimization Active")
+        else:
+            st.warning("⚠️ Self-Optimization Paused")
+        
+        avg_perf = opt_summary['average_performance']
+        if avg_perf > 0.7:
+            st.success(f"🎯 Excellent Performance: {avg_perf:.3f}")
+        elif avg_perf > 0.5:
+            st.info(f"📈 Good Performance: {avg_perf:.3f}")
+        else:
+            st.warning(f"⚡ Adapting to Market: {avg_perf:.3f}")
     
     # Main dashboard tabs
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
@@ -141,20 +238,26 @@ def main():
     
     with tab7:
         show_execution_engine_tab()
-    
-    # Auto-refresh for real-time mode
-    if real_time:
-        time.sleep(1)
-        st.rerun()
 
 def show_omni_score_tab():
-    """Display current OMNI score and key metrics"""
+    """Display current OMNI score and key metrics with live data"""
     
-    # Get current data point
-    current_data = st.session_state.data_generator.generate_current_data()
+    # Check if we have live market data
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("⚠️ No market data loaded. Please enter a ticker symbol in the sidebar.")
+        return
     
-    # Calculate OMNI score
-    omni_score = st.session_state.omni_engine.calculate_omni_score(current_data)
+    market_data = st.session_state.market_data
+    
+    # Extract features from the latest market data
+    latest_features = extract_features_from_market_data(market_data)
+    
+    # Calculate OMNI score with real market data
+    omni_score = st.session_state.omni_engine.calculate_omni_score(latest_features)
+    
+    # Current market info
+    latest_price = market_data['close'].iloc[-1]
+    price_change = market_data['close'].pct_change().iloc[-1] * 100
     
     # Create metrics row
     col1, col2, col3, col4 = st.columns(4)
@@ -163,31 +266,32 @@ def show_omni_score_tab():
         st.metric(
             label="OMNI Score",
             value=f"{omni_score:.4f}",
-            delta=f"{np.random.uniform(-0.01, 0.01):.4f}"
+            delta=f"{omni_score - 0.5:.4f} from neutral"
         )
     
     with col2:
         signal_strength = "STRONG BUY" if omni_score > 0.7 else "BUY" if omni_score > 0.6 else "NEUTRAL" if omni_score > 0.4 else "SELL" if omni_score > 0.3 else "STRONG SELL"
+        confidence = abs(omni_score - 0.5) * 200  # Confidence based on distance from neutral
         st.metric(
             label="Signal",
             value=signal_strength,
-            delta="Confidence: 85%"
+            delta=f"Confidence: {confidence:.0f}%"
         )
     
     with col3:
-        quantum_component = st.session_state.quantum_kernel.calculate_quantum_expectation(current_data)
+        quantum_component = st.session_state.quantum_kernel.calculate_quantum_expectation(latest_features)
         st.metric(
             label="Quantum Component",
             value=f"{quantum_component:.4f}",
-            delta=f"{np.random.uniform(-0.005, 0.005):.4f}"
+            delta=f"{quantum_component - 0.5:.4f} contribution"
         )
     
     with col4:
-        volatility = np.std(st.session_state.historical_data['price'].tail(20))
+        volatility = market_data['close'].pct_change().rolling(20).std().iloc[-1] * np.sqrt(252) * 100
         st.metric(
-            label="Volatility (20p)",
-            value=f"{volatility:.2f}%",
-            delta=f"{np.random.uniform(-0.5, 0.5):.2f}%"
+            label=f"{st.session_state.ticker_symbol} Price",
+            value=f"${latest_price:.2f}",
+            delta=f"{price_change:.2f}%"
         )
     
     # OMNI Score Gauge
@@ -198,39 +302,79 @@ def show_omni_score_tab():
         st.plotly_chart(gauge_fig, use_container_width=True)
     
     with col2:
-        # Historical OMNI scores
-        hist_scores = [st.session_state.omni_engine.calculate_omni_score(
-            st.session_state.historical_data.iloc[i]) for i in range(-50, 0)]
+        # Calculate historical OMNI scores from live data
+        hist_scores = []
+        for i in range(max(0, len(market_data) - 50), len(market_data)):
+            features = extract_features_from_market_data(market_data.iloc[:i+1])
+            score = st.session_state.omni_engine.calculate_omni_score(features)
+            hist_scores.append(score)
         
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(
-            y=hist_scores,
-            mode='lines+markers',
-            name='OMNI Score',
-            line=dict(color='#1f77b4', width=2)
-        ))
-        fig.update_layout(
-            title="OMNI Score History (Last 50 Points)",
-            yaxis_title="OMNI Score",
-            xaxis_title="Time Steps",
-            height=400
-        )
-        st.plotly_chart(fig, use_container_width=True)
+        if hist_scores:
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                y=hist_scores,
+                mode='lines+markers',
+                name='OMNI Score',
+                line=dict(color='#1f77b4', width=2)
+            ))
+            fig.update_layout(
+                title=f"OMNI Score History - {st.session_state.ticker_symbol}",
+                yaxis_title="OMNI Score",
+                xaxis_title="Time Steps",
+                height=400
+            )
+            st.plotly_chart(fig, use_container_width=True)
     
     # Real-time component breakdown
-    st.subheader("Component Breakdown")
-    domain_values = st.session_state.omni_engine.get_domain_contributions(current_data)
+    st.subheader("Domain Intelligence Breakdown")
+    domain_values = st.session_state.omni_engine.get_domain_contributions(latest_features)
     
     breakdown_fig = create_domain_breakdown(domain_values)
     st.plotly_chart(breakdown_fig, use_container_width=True)
+    
+    # Show live market data chart
+    st.subheader(f"Live Market Data - {st.session_state.ticker_symbol}")
+    
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True,
+                       vertical_spacing=0.05,
+                       row_heights=[0.7, 0.3],
+                       subplot_titles=("Price", "Volume"))
+    
+    # Price chart
+    fig.add_trace(go.Candlestick(
+        x=market_data.index,
+        open=market_data['open'],
+        high=market_data['high'],
+        low=market_data['low'],
+        close=market_data['close'],
+        name='Price'
+    ), row=1, col=1)
+    
+    # Volume chart
+    fig.add_trace(go.Bar(
+        x=market_data.index,
+        y=market_data['volume'],
+        name='Volume',
+        marker_color='blue'
+    ), row=2, col=1)
+    
+    fig.update_layout(height=600, showlegend=False)
+    fig.update_xaxes(rangeslider_visible=False)
+    st.plotly_chart(fig, use_container_width=True)
 
 def show_domain_analysis_tab():
-    """Detailed analysis of the 9 intelligence domains"""
+    """Detailed analysis of the 9 intelligence domains with live data"""
     
     st.subheader("Intelligence Domain Analysis")
     
-    current_data = st.session_state.data_generator.generate_current_data()
-    domain_contributions = st.session_state.omni_engine.get_domain_contributions(current_data)
+    # Check if we have live market data
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("⚠️ No market data loaded. Please enter a ticker symbol in the sidebar.")
+        return
+    
+    # Extract features from latest market data
+    latest_features = extract_features_from_market_data(st.session_state.market_data)
+    domain_contributions = st.session_state.omni_engine.get_domain_contributions(latest_features)
     
     # Domain heatmap
     domain_matrix = np.array(list(domain_contributions.values())).reshape(3, 3)
@@ -297,15 +441,23 @@ def show_domain_analysis_tab():
         st.plotly_chart(fig, use_container_width=True)
 
 def show_quantum_kernel_tab():
-    """Quantum kernel analysis and visualization"""
+    """Quantum kernel analysis and visualization with live data"""
     
     st.subheader("Quantum Kernel Analysis")
     
-    current_data = st.session_state.data_generator.generate_current_data()
+    # Check if we have live market data
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("⚠️ No market data loaded. Please enter a ticker symbol in the sidebar.")
+        return
+    
+    market_data = st.session_state.market_data
+    latest_features = extract_features_from_market_data(market_data)
+    
+    # Get recent data for kernel matrix
+    recent_data = market_data.tail(20) if len(market_data) >= 20 else market_data
     
     # Quantum kernel matrix
-    kernel_matrix = st.session_state.quantum_kernel.compute_kernel_matrix(
-        st.session_state.historical_data.tail(20))
+    kernel_matrix = st.session_state.quantum_kernel.compute_kernel_matrix(recent_data)
     
     col1, col2 = st.columns(2)
     
@@ -318,17 +470,25 @@ def show_quantum_kernel_tab():
         st.plotly_chart(fig, use_container_width=True)
     
     with col2:
-        # Quantum expectation values
-        expectations = st.session_state.quantum_kernel.get_expectation_values(current_data)
+        # Quantum expectation values for recent data points
+        expectations = []
+        expectation_labels = []
+        
+        # Calculate expectations for last 10 data points
+        for i in range(max(0, len(recent_data) - 10), len(recent_data)):
+            features = extract_features_from_market_data(recent_data.iloc[:i+1])
+            exp_value = st.session_state.quantum_kernel.calculate_quantum_expectation(features)
+            expectations.append(exp_value)
+            expectation_labels.append(f"T-{len(recent_data) - i}")
         
         fig = go.Figure(go.Bar(
-            x=list(expectations.keys()),
-            y=list(expectations.values()),
+            x=expectation_labels,
+            y=expectations,
             marker_color='purple'
         ))
         fig.update_layout(
-            title="Quantum Observable Expectations ⟨Z_k⟩",
-            xaxis_title="Observable",
+            title="Quantum Observable Expectations ⟨Z_k⟩ Over Time",
+            xaxis_title="Time Steps",
             yaxis_title="Expectation Value"
         )
         st.plotly_chart(fig, use_container_width=True)
@@ -336,7 +496,7 @@ def show_quantum_kernel_tab():
     # Parameter-shift rule visualization
     st.subheader("Parameter-Shift Rule Gradients")
     
-    gradients = st.session_state.quantum_kernel.compute_parameter_gradients(current_data)
+    gradients = st.session_state.quantum_kernel.compute_parameter_gradients(latest_features)
     
     fig = go.Figure()
     fig.add_trace(go.Scatter(
@@ -354,13 +514,19 @@ def show_quantum_kernel_tab():
     st.plotly_chart(fig, use_container_width=True)
 
 def show_backtesting_tab():
-    """Backtesting and performance analysis"""
+    """Backtesting and performance analysis with live data"""
     
     st.subheader("Backtesting Results")
     
-    # Generate backtest results
-    backtest_results = st.session_state.omni_engine.run_backtest(
-        st.session_state.historical_data)
+    # Check if we have live market data
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("⚠️ No market data loaded. Please enter a ticker symbol in the sidebar.")
+        return
+    
+    market_data = st.session_state.market_data
+    
+    # Generate backtest results using live data
+    backtest_results = st.session_state.omni_engine.run_backtest(market_data)
     
     col1, col2, col3, col4 = st.columns(4)
     
