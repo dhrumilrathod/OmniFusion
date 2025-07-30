@@ -19,6 +19,7 @@ from omega_derivations import OmegaMathematicalDerivations
 from execution_engine import ExecutionEngine, MarketConditions, RiskParameters, ExecutionThresholds
 from self_optimizer import SelfOrganizingOptimizer
 from live_data_fetcher import LiveDataFetcher, create_market_data_generator
+from realtime_stream import RealTimeStream, MultiTickerStream, create_hyper_low_latency_updater
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -57,6 +58,18 @@ if 'market_data' not in st.session_state:
     st.session_state.market_data = None
 if 'optimization_started' not in st.session_state:
     st.session_state.optimization_started = False
+if 'realtime_streamer' not in st.session_state:
+    st.session_state.realtime_streamer = None
+if 'streaming_active' not in st.session_state:
+    st.session_state.streaming_active = False
+if 'latest_price_data' not in st.session_state:
+    st.session_state.latest_price_data = None
+if 'real_time_updater' not in st.session_state:
+    st.session_state.real_time_updater = create_hyper_low_latency_updater(
+        st.session_state.omni_engine,
+        st.session_state.quantum_kernel,
+        st.session_state.execution_engine
+    )
 
 def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, float]:
     """Extract OMNI features from live market data"""
@@ -116,6 +129,53 @@ def main():
     st.title("🧠 OMNI Indicator - Self-Organizing Intelligence")
     st.markdown("### Autonomous Quantum-Classical Hybrid Financial Trading System")
     
+    # Real-time price display at the top
+    if st.session_state.streaming_active and st.session_state.realtime_streamer:
+        latest = st.session_state.realtime_streamer.get_latest()
+        if latest:
+            col1, col2, col3, col4, col5 = st.columns(5)
+            
+            with col1:
+                st.metric(
+                    label=f"{st.session_state.ticker_symbol} Price",
+                    value=f"${latest['price']:.2f}",
+                    delta=f"{((latest['price'] - latest.get('prev_price', latest['price'])) / latest.get('prev_price', latest['price']) * 100):.2f}%"
+                )
+            
+            with col2:
+                st.metric(
+                    label="Bid/Ask",
+                    value=f"${latest['bid']:.2f} / ${latest['ask']:.2f}",
+                    delta=f"Spread: ${latest['spread']:.3f}"
+                )
+            
+            with col3:
+                omni_score = latest.get('omni_score', 0.5)
+                st.metric(
+                    label="OMNI Score (Live)",
+                    value=f"{omni_score:.4f}",
+                    delta=f"{'BUY' if omni_score > 0.6 else 'SELL' if omni_score < 0.4 else 'HOLD'}"
+                )
+            
+            with col4:
+                st.metric(
+                    label="Volume",
+                    value=f"{latest['volume']:,.0f}",
+                    delta=f"Latency: {latest['latency_ms']:.1f}ms"
+                )
+            
+            with col5:
+                perf_metrics = st.session_state.realtime_streamer.get_performance_metrics()
+                st.metric(
+                    label="Stream Performance",
+                    value=f"{perf_metrics['updates_per_second']:.1f} updates/sec",
+                    delta=f"Avg: {perf_metrics['avg_latency_ms']:.1f}ms"
+                )
+            
+            # Auto-refresh for real-time updates
+            time.sleep(0.1)  # 100ms refresh
+            st.rerun()
+    
     # Sidebar - Self-Organizing Status Panel
     with st.sidebar:
         st.header("🔮 Self-Organizing Status")
@@ -128,34 +188,56 @@ def main():
             help="Enter a valid stock ticker symbol (e.g., AAPL, MSFT, SPY)"
         )
         
-        if st.button("🚀 Load Live Data"):
-            if ticker_input:
-                with st.spinner(f"Loading data for {ticker_input}..."):
-                    try:
-                        # Fetch live data
-                        market_data = st.session_state.live_fetcher.fetch_ticker_data(
-                            ticker_input, period="1mo", interval="1h"
-                        )
-                        if not market_data.empty:
-                            st.session_state.ticker_symbol = ticker_input
-                            st.session_state.market_data = market_data
-                            st.success(f"✅ Loaded {len(market_data)} data points for {ticker_input}")
-                            
-                            # Start self-optimization if not already running
-                            if not st.session_state.optimization_started:
-                                data_generator = create_market_data_generator(
-                                    st.session_state.live_fetcher, 
-                                    ticker_input
-                                )
-                                st.session_state.self_optimizer.start_continuous_optimization(
-                                    data_generator, 
-                                    interval=60  # Optimize every minute
-                                )
-                                st.session_state.optimization_started = True
-                        else:
-                            st.error(f"No data available for {ticker_input}")
-                    except Exception as e:
-                        st.error(f"Error loading data: {str(e)}")
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            if st.button("🚀 Start Real-Time Stream", disabled=st.session_state.streaming_active):
+                if ticker_input:
+                    with st.spinner(f"Initializing hyper low-latency stream for {ticker_input}..."):
+                        try:
+                            # Fetch initial data
+                            market_data = st.session_state.live_fetcher.fetch_ticker_data(
+                                ticker_input, period="1d", interval="1m"
+                            )
+                            if not market_data.empty:
+                                st.session_state.ticker_symbol = ticker_input
+                                st.session_state.market_data = market_data
+                                
+                                # Initialize real-time streamer
+                                if st.session_state.realtime_streamer:
+                                    st.session_state.realtime_streamer.stop_stream()
+                                
+                                streamer = RealTimeStream(ticker_input, update_interval=0.1)  # 100ms updates
+                                streamer.add_callback(st.session_state.real_time_updater)
+                                streamer.start_stream()
+                                
+                                st.session_state.realtime_streamer = streamer
+                                st.session_state.streaming_active = True
+                                
+                                # Start self-optimization if not already running
+                                if not st.session_state.optimization_started:
+                                    data_generator = create_market_data_generator(
+                                        st.session_state.live_fetcher, 
+                                        ticker_input
+                                    )
+                                    st.session_state.self_optimizer.start_continuous_optimization(
+                                        data_generator, 
+                                        interval=30  # Optimize every 30 seconds
+                                    )
+                                    st.session_state.optimization_started = True
+                                
+                                st.success(f"✅ Real-time streaming active for {ticker_input}")
+                            else:
+                                st.error(f"No data available for {ticker_input}")
+                        except Exception as e:
+                            st.error(f"Error starting stream: {str(e)}")
+        
+        with col2:
+            if st.button("⏹️ Stop Stream", disabled=not st.session_state.streaming_active):
+                if st.session_state.realtime_streamer:
+                    st.session_state.realtime_streamer.stop_stream()
+                    st.session_state.streaming_active = False
+                    st.success("Real-time streaming stopped")
         
         # Current Optimization State
         st.subheader("🧬 System State")
@@ -249,14 +331,29 @@ def show_omni_score_tab():
     
     market_data = st.session_state.market_data
     
-    # Extract features from the latest market data
-    latest_features = extract_features_from_market_data(market_data)
-    
-    # Calculate OMNI score with real market data
-    omni_score = st.session_state.omni_engine.calculate_omni_score(latest_features)
+    # Use real-time data if streaming is active
+    if st.session_state.streaming_active and st.session_state.realtime_streamer:
+        latest_stream = st.session_state.realtime_streamer.get_latest()
+        if latest_stream and 'omni_score' in latest_stream:
+            # Use pre-calculated OMNI score from real-time stream
+            omni_score = latest_stream['omni_score']
+            latest_features = latest_stream.get('features', {})
+            latest_price = latest_stream['price']
+            
+            # Show real-time streaming indicator
+            st.success(f"🔴 LIVE STREAMING - {st.session_state.ticker_symbol} - Updates every 100ms")
+        else:
+            # Fallback to regular calculation
+            latest_features = extract_features_from_market_data(market_data)
+            omni_score = st.session_state.omni_engine.calculate_omni_score(latest_features)
+            latest_price = market_data['close'].iloc[-1]
+    else:
+        # Extract features from the latest market data
+        latest_features = extract_features_from_market_data(market_data)
+        omni_score = st.session_state.omni_engine.calculate_omni_score(latest_features)
+        latest_price = market_data['close'].iloc[-1]
     
     # Current market info
-    latest_price = market_data['close'].iloc[-1]
     price_change = market_data['close'].pct_change().iloc[-1] * 100
     
     # Create metrics row

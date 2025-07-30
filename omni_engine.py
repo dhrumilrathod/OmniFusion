@@ -284,8 +284,8 @@ class OMNIEngine:
         positions = np.where(omni_scores > buy_threshold, 1.0,
                            np.where(omni_scores < sell_threshold, -1.0, 0.0))
         
-        # Calculate returns
-        price_returns = historical_data['price'].pct_change().fillna(0)
+        # Calculate returns using 'close' column for live data
+        price_returns = historical_data['close'].pct_change().fillna(0)
         strategy_returns = positions[:-1] * price_returns[1:]
         
         # Calculate performance metrics
@@ -309,7 +309,7 @@ class OMNIEngine:
         dates = [datetime.now() - timedelta(days=i) for i in range(len(historical_data))][::-1]
         
         # Benchmark (buy and hold)
-        benchmark_returns = (historical_data['price'] / historical_data['price'].iloc[0] - 1) * 100
+        benchmark_returns = (historical_data['close'] / historical_data['close'].iloc[0] - 1) * 100
         
         return {
             'total_return': total_return,
