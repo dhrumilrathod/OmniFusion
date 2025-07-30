@@ -14,6 +14,7 @@ from data_generator import DataGenerator
 from utils import format_number, create_gauge_chart, create_domain_breakdown
 from bilevel_optimizer import BiLevelOptimizer
 from omega_derivations import OmegaMathematicalDerivations
+from execution_engine import ExecutionEngine, MarketConditions, RiskParameters, ExecutionThresholds
 
 # Configure page
 st.set_page_config(
@@ -32,6 +33,10 @@ if 'data_generator' not in st.session_state:
     st.session_state.data_generator = DataGenerator()
 if 'historical_data' not in st.session_state:
     st.session_state.historical_data = st.session_state.data_generator.generate_historical_data(1000)
+if 'execution_engine' not in st.session_state:
+    st.session_state.execution_engine = ExecutionEngine()
+if 'omega_derivations' not in st.session_state:
+    st.session_state.omega_derivations = OmegaMathematicalDerivations()
 
 def main():
     # Header
@@ -106,13 +111,14 @@ def main():
             )
     
     # Main dashboard tabs
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
         "🎯 OMNI Score", 
         "📊 Domain Analysis", 
         "⚛️ Quantum Kernel", 
         "📈 Backtesting", 
         "🔬 Mathematical Model",
-        "🔱 Bi-Level Optimization"
+        "🔱 Bi-Level Optimization",
+        "⚔️ Execution Engine"
     ])
     
     with tab1:
@@ -132,6 +138,9 @@ def main():
     
     with tab6:
         show_bilevel_optimization_tab()
+    
+    with tab7:
+        show_execution_engine_tab()
     
     # Auto-refresh for real-time mode
     if real_time:
@@ -746,6 +755,276 @@ def show_bilevel_optimization_tab():
     
     else:
         st.info("Generate training data and run optimization to see results.")
+
+def show_execution_engine_tab():
+    """Ω₄: Execution-Aware Trade Function - Real-world trade execution"""
+    
+    st.header("⚔️ Execution-Aware Trade Function (Ω₄)")
+    st.markdown("### Convert alpha predictions into executable trading commands")
+    
+    # Mathematical framework display
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.markdown("### Mathematical Framework")
+        
+        # Trade Intensity Signal
+        st.markdown("**Trade Intensity Signal (TIS):**")
+        st.latex(r"\rho_i = \sigma(\hat{y}_i \cdot \text{OMNI}_t) = \frac{1}{1 + e^{-(\hat{y}_i \cdot \text{OMNI}_t)}}")
+        
+        # Execution Modifier Function
+        st.markdown("**Execution Modifier Function (EMF):**")
+        st.latex(r"\psi_i = \rho_i \cdot \frac{1}{\text{Spread}_i + \varepsilon} \cdot \left(1 - \frac{\text{Volatility}_i}{\text{VIX}_t + \varepsilon}\right) \cdot \text{Liquidity}_i")
+        
+        # Position Size Function
+        st.markdown("**Position Size Function (PSF):**")
+        st.latex(r"\text{Position}_i = \psi_i \cdot \min(\text{CapitalAvailable}_t, \text{RiskBudget}_i)")
+        
+        # Dynamic Threshold
+        st.markdown("**Dynamic Threshold:**")
+        st.latex(r"\tau_{\text{dynamic}} = \lambda_\tau \cdot \frac{\text{Spread}_i + \text{Volatility}_i}{\text{Liquidity}_i + \varepsilon}")
+    
+    with col2:
+        st.markdown("### Execution Controls")
+        
+        # Trading symbol
+        symbol = st.text_input("Trading Symbol", value="AAPL")
+        
+        # Alpha prediction input
+        alpha_prediction = st.slider("Alpha Prediction", -2.0, 2.0, 0.6, 0.1)
+        
+        # OMNI score (get current or manual)
+        use_current_omni = st.checkbox("Use Current OMNI Score", value=True)
+        if use_current_omni:
+            current_data = st.session_state.data_generator.generate_current_data()
+            omni_score = st.session_state.omni_engine.calculate_omni_score(current_data)
+            st.metric("Current OMNI Score", f"{omni_score:.3f}")
+        else:
+            omni_score = st.slider("Manual OMNI Score", 0.0, 1.0, 0.8, 0.05)
+        
+        # Entry price
+        entry_price = st.number_input("Entry Price", value=150.00, step=0.01, format="%.2f")
+    
+    # Market conditions configuration
+    st.markdown("### Market Conditions")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        spread = st.number_input("Bid-Ask Spread", value=0.001, step=0.0001, format="%.4f")
+        volatility = st.number_input("Volatility", value=0.02, step=0.001, format="%.3f")
+    
+    with col2:
+        liquidity = st.slider("Liquidity Percentile", 0.0, 1.0, 0.7, 0.05)
+        vix = st.number_input("VIX Level", value=20.0, step=0.5, format="%.1f")
+    
+    with col3:
+        volume = st.number_input("Volume", value=1000000, step=10000)
+        depth = st.number_input("Order Book Depth", value=50000, step=1000)
+    
+    with col4:
+        venue_alpha = st.slider("Venue Alpha Factor", 0.5, 2.0, 1.0, 0.1)
+    
+    # Risk parameters
+    st.markdown("### Risk Parameters")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        max_position_size = st.number_input("Max Position Size", value=10000, step=100)
+        capital_available = st.number_input("Capital Available", value=100000, step=1000)
+    
+    with col2:
+        risk_budget = st.number_input("Risk Budget", value=5000, step=100)
+        atr = st.number_input("ATR", value=0.015, step=0.001, format="%.3f")
+    
+    with col3:
+        lambda_sl = st.slider("Stop Loss Multiplier (λ_SL)", 1.0, 5.0, 2.0, 0.1)
+        lambda_tp = st.slider("Take Profit Multiplier (λ_TP)", 1.0, 10.0, 3.0, 0.1)
+    
+    with col4:
+        lambda_tau = st.slider("Threshold Scaling (λ_τ)", 0.5, 3.0, 1.0, 0.1)
+    
+    # Create market conditions and risk parameters objects
+    market_conditions = MarketConditions(
+        spread=spread,
+        volatility=volatility,
+        liquidity=liquidity,
+        vix=vix,
+        volume=volume,
+        depth=depth
+    )
+    
+    risk_params = RiskParameters(
+        max_position_size=max_position_size,
+        capital_available=capital_available,
+        risk_budget=risk_budget,
+        atr=atr,
+        lambda_sl=lambda_sl,
+        lambda_tp=lambda_tp
+    )
+    
+    # Update execution engine thresholds
+    st.session_state.execution_engine.thresholds.lambda_tau = lambda_tau
+    
+    # Execute trade generation
+    if st.button("🚀 Generate Trade Command", type="primary"):
+        with st.spinner("Generating trade command with execution optimization..."):
+            
+            trade_command = st.session_state.execution_engine.generate_trade_command(
+                symbol=symbol,
+                alpha_prediction=alpha_prediction,
+                omni_score=omni_score,
+                market_conditions=market_conditions,
+                risk_params=risk_params,
+                entry_price=entry_price,
+                venue_alpha=venue_alpha
+            )
+            
+            if trade_command:
+                st.success("Trade command generated successfully!")
+                
+                # Display trade command
+                st.markdown("### Generated Trade Command")
+                
+                col1, col2, col3, col4 = st.columns(4)
+                
+                with col1:
+                    st.metric("Symbol", trade_command.symbol)
+                    st.metric("Side", trade_command.side.name)
+                
+                with col2:
+                    st.metric("Position Size", f"{trade_command.position_size:.2f}")
+                    st.metric("Order Type", trade_command.order_type.value.upper())
+                
+                with col3:
+                    if trade_command.price_level:
+                        st.metric("Price Level", f"${trade_command.price_level:.2f}")
+                    else:
+                        st.metric("Price Level", "Market")
+                    st.metric("Confidence", f"{trade_command.confidence:.3f}")
+                
+                with col4:
+                    if trade_command.stop_loss:
+                        st.metric("Stop Loss", f"${trade_command.stop_loss:.2f}")
+                    if trade_command.take_profit:
+                        st.metric("Take Profit", f"${trade_command.take_profit:.2f}")
+                
+                # Route score and execution details
+                st.markdown("### Execution Details")
+                
+                col1, col2 = st.columns(2)
+                
+                with col1:
+                    st.metric("Route Score", f"{trade_command.route_score:.3f}")
+                    st.metric("Timestamp", trade_command.timestamp.strftime("%H:%M:%S"))
+                
+                with col2:
+                    # Calculate and display intermediate values
+                    tis = st.session_state.execution_engine.calculate_trade_intensity_signal(alpha_prediction, omni_score)
+                    emf = st.session_state.execution_engine.calculate_execution_modifier(tis, market_conditions)
+                    tau_dynamic = st.session_state.execution_engine.calculate_dynamic_threshold(market_conditions)
+                    
+                    st.metric("Trade Intensity Signal (ρ)", f"{tis:.3f}")
+                    st.metric("Execution Modifier (ψ)", f"{emf:.3f}")
+                    st.metric("Dynamic Threshold (τ)", f"{tau_dynamic:.3f}")
+                
+                # Trade command JSON
+                with st.expander("📋 Trade Command JSON"):
+                    st.json(trade_command.to_dict())
+            
+            else:
+                st.warning("No trade command generated. Check parameters and market conditions.")
+    
+    # Execution statistics and history
+    st.markdown("### Execution Statistics")
+    
+    stats = st.session_state.execution_engine.get_execution_statistics()
+    
+    if stats['total_trades'] > 0:
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.metric("Total Trades", stats['total_trades'])
+            st.metric("Buy Trades", stats['buy_trades'])
+        
+        with col2:
+            st.metric("Sell Trades", stats['sell_trades'])
+            st.metric("Avg Position Size", f"{stats['avg_position_size']:.2f}")
+        
+        with col3:
+            st.metric("Avg Confidence", f"{stats['avg_confidence']:.3f}")
+            st.metric("Market Orders", stats['market_orders'])
+        
+        with col4:
+            st.metric("Limit Orders", stats['limit_orders'])
+            st.metric("VWAP Orders", stats['vwap_orders'])
+        
+        # Execution history chart
+        if len(st.session_state.execution_engine.execution_history) > 1:
+            history_df = pd.DataFrame([cmd.to_dict() for cmd in st.session_state.execution_engine.execution_history])
+            history_df['timestamp'] = pd.to_datetime(history_df['timestamp'])
+            
+            # Position size over time
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                x=history_df['timestamp'],
+                y=history_df['position_size'],
+                mode='lines+markers',
+                name='Position Size',
+                line=dict(color='#1f77b4', width=2)
+            ))
+            fig.update_layout(
+                title="Position Size History",
+                xaxis_title="Time",
+                yaxis_title="Position Size",
+                height=400
+            )
+            st.plotly_chart(fig, use_container_width=True)
+    
+    else:
+        st.info("No trades executed yet. Generate a trade command to see statistics.")
+    
+    # Reset execution history
+    if st.button("🔄 Reset Execution History"):
+        st.session_state.execution_engine.reset_history()
+        st.success("Execution history reset!")
+    
+    # Execution framework explanation
+    with st.expander("📚 Execution Framework Details"):
+        st.markdown("""
+        ### Complete Execution-Aware Framework
+        
+        **Trade Intensity Signal (TIS):**
+        - Converts alpha predictions into normalized trade intensity using sigmoid activation
+        - Incorporates OMNI confidence weighting
+        - Output range: (0, 1) representing fraction of maximum allowed position
+        
+        **Execution Modifier Function (EMF):**
+        - Adjusts trade intensity based on market microstructure
+        - Considers bid-ask spread, volatility, and liquidity
+        - Penalizes execution in poor market conditions
+        
+        **Position Size Function (PSF):**
+        - Determines actual position size based on capital constraints
+        - Incorporates risk budget and maximum position limits
+        - Ensures proper risk management
+        
+        **Dynamic Threshold Calculation:**
+        - Adapts decision thresholds based on market conditions
+        - Higher thresholds in volatile or illiquid markets
+        - Prevents over-trading in poor conditions
+        
+        **Order Type Selection:**
+        - Market orders for urgent, high-confidence signals in liquid markets
+        - Limit orders for moderate signals
+        - VWAP/Dark pool for large orders or poor liquidity conditions
+        
+        **Risk Management:**
+        - Automatic stop loss and take profit calculation using ATR
+        - Position sizing based on volatility and risk budget
+        - Execution venue optimization via route scoring
+        """)
 
 if __name__ == "__main__":
     main()

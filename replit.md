@@ -22,8 +22,9 @@ The system follows a modular architecture with clear separation of concerns:
 
 ### 1. Main Application (`app.py`)
 - **Purpose**: Primary Streamlit interface and dashboard orchestration
-- **Architecture Decision**: Single-page application with sidebar controls for real-time parameter adjustment
+- **Architecture Decision**: Multi-tab application with comprehensive mathematical framework integration
 - **Rationale**: Streamlit chosen for rapid prototyping and built-in reactivity for financial dashboards
+- **New Features**: Complete bi-level optimization interface, execution-aware trade function, and enhanced mathematical derivations display
 
 ### 2. OMNI Engine (`omni_engine.py`)
 - **Purpose**: Core mathematical computation engine implementing the 9-domain fusion system
@@ -72,7 +73,20 @@ The system follows a modular architecture with clear separation of concerns:
   - Ω₅: Bi-level optimization mathematical framework
   - LaTeX equation generation
 
-### 7. Utilities (`utils.py`)
+### 7. Execution Engine (`execution_engine.py`)
+- **Purpose**: Complete execution-aware trade function implementing Ω₄ layer
+- **Architecture Decision**: Full implementation of market microstructure-aware execution system
+- **Key Features**:
+  - Trade Intensity Signal (TIS) calculation with sigmoid normalization
+  - Execution Modifier Function (EMF) with market condition adjustments
+  - Position Size Function (PSF) with capital and risk constraints
+  - Dynamic threshold computation based on spread, volatility, and liquidity
+  - Order type selection (Market, Limit, VWAP, Dark Pool)
+  - Stop loss and take profit calculations using ATR
+  - Route scoring for optimal execution venue selection
+  - Complete trade command generation pipeline
+
+### 8. Utilities (`utils.py`)
 - **Purpose**: Shared visualization and formatting functions
 - **Components**:
   - Number formatting for financial displays
