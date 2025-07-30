@@ -1,0 +1,137 @@
+Perfect. Continuing with the full mathematical derivation of each vector in the OMNI Indicator System:
+
+⸻
+
+🔸 4. Quantitative Technical Vector \vec{Q}(t)
+
+\vec{Q}(t) =
+\begin{bmatrix}
+\text{ROC}t = \left( \frac{P_t - P{t-n}}{P_{t-n}} \right) \cdot 100 \\
+\\
+\text{RSI}t = 100 - \frac{100}{1 + RS_t}, \quad \text{where } RS_t = \frac{\text{AvgGain}{t-N:t}}{\text{AvgLoss}_{t-N:t}} \\
+\\
+\text{ADX}t = \text{EMA}{14}\left( \frac{|\text{DI}^+_t - \text{DI}^-_t|}{\text{DI}^+_t + \text{DI}^-_t} \cdot 100 \right) \\
+\\
+\text{Bollinger Width}_t = \frac{UB_t - LB_t}{MB_t}
+\end{bmatrix}
+
+Where:
+	•	P_t: current price
+	•	UB_t = MB_t + k \cdot \sigma_t, LB_t = MB_t - k \cdot \sigma_t, MB_t = \text{SMA}_{n}(P_t)
+	•	\sigma_t = \text{StdDev}_{n}(P_t) over the past n periods
+
+⸻
+
+🔸 5. Order Flow Vector \vec{O}(t)
+
+\vec{O}(t) =
+\begin{bmatrix}
+\Delta_t = \text{BuyVol}_t - \text{SellVol}_t \\
+\\
+\text{CVD}t = \text{CVD}{t-1} + \Delta_t \\
+\\
+\text{Imbalance}_t = \frac{\text{BidSize}_t - \text{AskSize}_t}{\text{BidSize}_t + \text{AskSize}_t} \\
+\\
+\text{IcebergDetect}t =
+\begin{cases}
+1 & \text{if } \text{Count}{\text{same price, small fills}} > \theta \\
+0 & \text{otherwise}
+\end{cases}
+\end{bmatrix}
+
+⸻
+
+🔸 6. Sentiment & Volatility Vector \vec{S}(t)
+
+\vec{S}(t) =
+\begin{bmatrix}
+\text{VIX}_t = \sqrt{ \sum_k w_k \cdot \text{Var}_k } \\
+\\
+\text{PutCall}_t = \frac{\text{PutVol}_t}{\text{CallVol}_t} \\
+\\
+\text{GammaExp}t = \sum_i \gamma_i \cdot OI_i \cdot P_i^2 \\
+\\
+\text{IVSkew}t = \text{IV}{\text{OTM Puts}, t} - \text{IV}{\text{OTM Calls}, t}
+\end{bmatrix}
+
+Where:
+	•	\text{Var}_k: implied variance of option k, w_k: CBOE weight
+	•	\gamma_i: gamma of option i, OI_i: open interest
+
+⸻
+
+🔸 7. Liquidity Map Vector \vec{L}(t)
+
+\vec{L}(t) =
+\begin{bmatrix}
+\text{Anchored VWAP}t = \frac{ \sum{i=t_0}^t P_i \cdot V_i }{ \sum_{i=t_0}^t V_i } \\
+\\
+\text{Fair Value Gap}t =
+\begin{cases}
+H_t - L{t+1} & \text{if gap up with no overlap} \\
+0 & \text{otherwise}
+\end{cases} \\
+\\
+\text{OrderBlock}_t = \text{Zone}_t \quad \text{(based on: engulfing + consolidation)} \\
+\\
+\text{VPOC}_t = \arg \max_p(\text{Vol}(p, t))
+\end{bmatrix}
+
+Where:
+	•	VPOC: Volume Point of Control (price with max volume)
+	•	t_0: anchor event (swing high/low, earnings, news, etc.)
+
+⸻
+
+🔸 8. Machine Learning Prediction Vector \vec{M}(t)
+
+\vec{M}(t) =
+\begin{bmatrix}
+\hat{y}{\text{XGB}} = \sum{j=1}^{n} \text{Tree}j(x_t) \\
+\\
+\hat{y}{\text{SVM}} = \text{sign}(w \cdot x_t + b) \\
+\\
+\hat{y}{\text{LSTM}} = \text{Dense}\left(\text{LSTM}(x{t-1}, h_{t-1})\right) \\
+\\
+\hat{y}{\text{Ensemble}} = \sum{i=1}^{k} w_i \cdot \hat{y}_i
+\end{bmatrix}
+
+Where:
+	•	x_t: feature vector at time t
+	•	\hat{y}_i: predictions from different ML models
+	•	w_i: learnable ensemble weights
+
+⸻
+
+🔸 9. Behavioral Meta Vector \vec{B}(t)
+
+\vec{B}(t) =
+\begin{bmatrix}
+\text{SentimentScore}t = \frac{1}{N} \sum{i=1}^{N} s_i \cdot w_i \\
+\\
+\text{ShortInterest}_t = \frac{\text{Short Float}_t}{\text{Avg Daily Volume}_t} \\
+\\
+\text{NewsSensitivity}t = \frac{P{t+\Delta t} - P_t}{\Delta t} \\
+\\
+\text{AnchoringBias}_t = \frac{|P_t - \text{Anchored VWAP}_t|}{\text{Anchored VWAP}_t}
+\end{bmatrix}
+
+Where:
+	•	s_i: sentiment label from NLP
+	•	w_i: source reliability weight
+
+⸻
+
+🔺 All 9 Vectors Combined into OMNI
+
+\text{OMNI}_t = \sigma \left(
+\lambda_1 \cdot \vec{P}_t + \lambda_2 \cdot \vec{V}_t + \lambda_3 \cdot \vec{F}_t + \lambda_4 \cdot \vec{Q}_t +
+\lambda_5 \cdot \vec{O}_t + \lambda_6 \cdot \vec{S}_t + \lambda_7 \cdot \vec{L}_t +
+\lambda_8 \cdot \vec{M}_t + \lambda_9 \cdot \vec{B}_t
+\right)
+
+⸻
+
+✅ Confirmed: All 9 OMNI vectors are fully derived, fully expanded, and now prepared to be injected into Omega Engine Master Equation.
+
+Shall we now begin deriving Ω1: Signal Genesis Layer — step-by-step with all mathematical proofs and sub-steps?

@@ -12,6 +12,8 @@ from omni_engine import OMNIEngine
 from quantum_kernel import QuantumKernel
 from data_generator import DataGenerator
 from utils import format_number, create_gauge_chart, create_domain_breakdown
+from bilevel_optimizer import BiLevelOptimizer
+from omega_derivations import OmegaMathematicalDerivations
 
 # Configure page
 st.set_page_config(
@@ -104,12 +106,13 @@ def main():
             )
     
     # Main dashboard tabs
-    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
         "🎯 OMNI Score", 
         "📊 Domain Analysis", 
         "⚛️ Quantum Kernel", 
         "📈 Backtesting", 
-        "🔬 Mathematical Model"
+        "🔬 Mathematical Model",
+        "🔱 Bi-Level Optimization"
     ])
     
     with tab1:
@@ -126,6 +129,9 @@ def main():
     
     with tab5:
         show_mathematical_model_tab()
+    
+    with tab6:
+        show_bilevel_optimization_tab()
     
     # Auto-refresh for real-time mode
     if real_time:
@@ -507,6 +513,239 @@ def show_mathematical_model_tab():
         st.markdown("**Beta Weights (β)**")
         for key, value in params['beta_weights'].items():
             st.write(f"{key}: {value:.3f}")
+
+def show_bilevel_optimization_tab():
+    """Bi-Level Optimization Engine (Ω₅) - Dynamic parameter optimization"""
+    
+    st.header("🔱 Bi-Level Optimization Engine (Ω₅)")
+    st.markdown("### Nested optimization with hypergradient flows")
+    
+    # Initialize session state for optimization
+    if 'bilevel_optimizer' not in st.session_state:
+        st.session_state.bilevel_optimizer = BiLevelOptimizer(
+            st.session_state.omni_engine,
+            st.session_state.quantum_kernel
+        )
+    
+    if 'optimization_results' not in st.session_state:
+        st.session_state.optimization_results = None
+    
+    # Mathematical foundation display
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        st.markdown("### Mathematical Framework")
+        
+        # Inner optimization equation
+        st.markdown("**Inner Loop (Lower-level problem):**")
+        st.latex(r"\theta^*(\lambda) = \arg\min_{\theta} \mathcal{L}_{\text{train}}(\theta, \lambda)")
+        
+        # Outer optimization equation
+        st.markdown("**Outer Loop (Upper-level problem):**")
+        st.latex(r"\min_{\lambda} \; \mathcal{L}_{\text{val}}(\theta^*(\lambda), \lambda) + \Omega(\theta^*(\lambda), \lambda)")
+        
+        # Hypergradient equation
+        st.markdown("**Hypergradient Derivation:**")
+        st.latex(r"""
+        \frac{d \mathcal{L}_{\text{val}}}{d \lambda} = \frac{\partial \mathcal{L}_{\text{val}}}{\partial \lambda} - 
+        \frac{\partial \mathcal{L}_{\text{val}}}{\partial \theta} \cdot 
+        \left( \nabla_{\theta\theta}^2 \mathcal{L}_{\text{train}} \right)^{-1} \cdot 
+        \nabla_{\theta\lambda}^2 \mathcal{L}_{\text{train}}
+        """)
+    
+    with col2:
+        st.markdown("### Optimization Controls")
+        
+        # Dataset split
+        train_split = st.slider("Training Split", 0.5, 0.9, 0.7, 0.05)
+        val_split = 1.0 - train_split
+        
+        # Optimization parameters
+        inner_lr = st.number_input("Inner Learning Rate", 0.001, 0.1, 0.01, 0.001, format="%.3f")
+        outer_lr = st.number_input("Outer Learning Rate", 0.0001, 0.01, 0.001, 0.0001, format="%.4f")
+        
+        max_iterations = st.slider("Max Outer Iterations", 10, 100, 30, 5)
+        
+        # Update optimizer config
+        st.session_state.bilevel_optimizer.config.update({
+            'inner_lr': inner_lr,
+            'outer_lr': outer_lr,
+            'outer_max_iter': max_iterations
+        })
+    
+    # Data preparation
+    st.markdown("### Data Preparation")
+    
+    # Generate synthetic training data for demonstration
+    n_samples = st.slider("Number of Training Samples", 100, 1000, 500, 50)
+    
+    if st.button("Generate Training Data", type="primary"):
+        # Create training dataset
+        np.random.seed(42)  # For reproducibility
+        
+        # Generate feature matrix
+        X_data = np.random.randn(n_samples, 9)  # 9 features for 9 domains
+        
+        # Generate labels based on OMNI scores (simulate realistic relationship)
+        y_data = []
+        for i in range(n_samples):
+            feature_dict = {f'feature_{j}': X_data[i, j] for j in range(9)}
+            omni_score = st.session_state.omni_engine.calculate_omni_score(feature_dict)
+            # Add noise and convert to binary labels
+            y_data.append(1 if omni_score + np.random.normal(0, 0.1) > 0.5 else 0)
+        
+        y_data = np.array(y_data)
+        
+        # Train/validation split
+        split_idx = int(n_samples * train_split)
+        X_train, X_val = X_data[:split_idx], X_data[split_idx:]
+        y_train, y_val = y_data[:split_idx], y_data[split_idx:]
+        
+        st.session_state.training_data = {
+            'X_train': X_train,
+            'y_train': y_train,
+            'X_val': X_val,
+            'y_val': y_val
+        }
+        
+        st.success(f"Generated {n_samples} samples: {len(X_train)} training, {len(X_val)} validation")
+        
+        # Display data statistics
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.metric("Training Samples", len(X_train))
+            st.metric("Training Positive %", f"{np.mean(y_train)*100:.1f}%")
+        
+        with col2:
+            st.metric("Validation Samples", len(X_val))
+            st.metric("Validation Positive %", f"{np.mean(y_val)*100:.1f}%")
+        
+        with col3:
+            st.metric("Feature Dimensions", X_data.shape[1])
+            st.metric("Feature Mean", f"{np.mean(X_data):.3f}")
+    
+    # Optimization execution
+    if 'training_data' in st.session_state:
+        st.markdown("### Run Bi-Level Optimization")
+        
+        col1, col2 = st.columns([2, 1])
+        
+        with col1:
+            if st.button("🚀 Start Optimization", type="primary"):
+                with st.spinner("Running bi-level optimization..."):
+                    try:
+                        # Execute optimization
+                        results = st.session_state.bilevel_optimizer.optimize(
+                            st.session_state.training_data['X_train'],
+                            st.session_state.training_data['y_train'],
+                            st.session_state.training_data['X_val'],
+                            st.session_state.training_data['y_val']
+                        )
+                        
+                        st.session_state.optimization_results = results
+                        st.success("Optimization completed successfully!")
+                        
+                    except Exception as e:
+                        st.error(f"Optimization failed: {str(e)}")
+                        st.exception(e)
+        
+        with col2:
+            if st.button("Reset Optimization"):
+                if 'optimization_results' in st.session_state:
+                    del st.session_state.optimization_results
+                st.success("Optimization reset!")
+    
+    # Results display
+    if st.session_state.optimization_results:
+        st.markdown("### Optimization Results")
+        
+        results = st.session_state.optimization_results
+        
+        # Key metrics
+        col1, col2, col3, col4 = st.columns(4)
+        
+        with col1:
+            st.metric("Final Loss", f"{results['final_loss']:.6f}")
+        
+        with col2:
+            st.metric("Iterations", len(results['convergence_history']['outer_losses']))
+        
+        with col3:
+            st.metric("Convergence", "Yes" if results['convergence_history']['total_outer_iterations'] < max_iterations else "No")
+        
+        with col4:
+            improvement = (results['convergence_history']['outer_losses'][0] - results['final_loss']) / results['convergence_history']['outer_losses'][0] * 100
+            st.metric("Improvement", f"{improvement:.2f}%")
+        
+        # Convergence plot
+        st.markdown("### Convergence Analysis")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            # Loss convergence
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                y=results['convergence_history']['outer_losses'],
+                mode='lines+markers',
+                name='Outer Loss',
+                line=dict(color='#1f77b4', width=2)
+            ))
+            fig.update_layout(
+                title="Loss Convergence",
+                xaxis_title="Iteration",
+                yaxis_title="Loss Value",
+                height=400
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        
+        with col2:
+            # Lambda weights evolution
+            if results['convergence_history']['lambda_history']:
+                lambda_history = np.array(results['convergence_history']['lambda_history'])
+                
+                fig = go.Figure()
+                for i in range(min(9, lambda_history.shape[1])):
+                    fig.add_trace(go.Scatter(
+                        y=lambda_history[:, i],
+                        mode='lines',
+                        name=f'λ_{i+1}',
+                        opacity=0.7
+                    ))
+                
+                fig.update_layout(
+                    title="Lambda Weights Evolution",
+                    xaxis_title="Iteration",
+                    yaxis_title="Weight Value",
+                    height=400
+                )
+                st.plotly_chart(fig, use_container_width=True)
+        
+        # Optimized parameters
+        st.markdown("### Optimized Parameters")
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.markdown("**Final Lambda Weights:**")
+            for i, weight in enumerate(results['optimal_lambda']):
+                st.write(f"λ_{i+1}: {weight:.4f}")
+        
+        with col2:
+            st.markdown("**Mathematical Derivatives:**")
+            if results['convergence_history']['gradients']:
+                final_gradients = results['convergence_history']['gradients'][-1]
+                for i, grad in enumerate(final_gradients[:5]):  # Show first 5 gradients
+                    st.write(f"∂L/∂λ_{i+1}: {grad:.6f}")
+        
+        # Update OMNI engine with optimized parameters
+        if st.button("Apply Optimized Parameters", type="secondary"):
+            st.session_state.omni_engine.update_parameters(lambda_weights=results['lambda_dict'])
+            st.success("Parameters applied to OMNI engine!")
+    
+    else:
+        st.info("Generate training data and run optimization to see results.")
 
 if __name__ == "__main__":
     main()

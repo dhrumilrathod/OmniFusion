@@ -1,0 +1,71 @@
+Confirmed. We will now proceed step-by-step, starting with the full mathematical derivation and expansion of every term in the Omega Master Equation — beginning with the OMNI Indicator System.
+
+⸻
+
+🔹 Step 1: OMNI Indicator System – Term-by-Term Expansion
+
+Master Form:
+
+\text{OMNI}t = \sigma \left( \sum{i=1}^{9} \lambda_i \cdot \vec{X}_i(t) \right)
+
+Where:
+	•	\vec{X}_i(t) is the i-th indicator vector at time t
+	•	\lambda_i is the learnable weight for each vector
+	•	\sigma(z) is the logistic sigmoid: \frac{1}{1 + e^{-z}}
+
+⸻
+
+🔸 1. Price Vector \vec{P}(t)
+
+\vec{P}(t) =
+\begin{bmatrix}
+\text{EMA}t = \alpha \cdot \text{Price}t + (1 - \alpha) \cdot \text{EMA}{t-1} \\
+\text{MACD}t = \text{EMA}{12}(t) - \text{EMA}{26}(t) \\
+\text{Signal}_t = \text{EMA}_9(\text{MACD}_t) \\
+\text{MACD Histogram}_t = \text{MACD}_t - \text{Signal}_t \\
+\text{PinBar}_t = \mathbf{1}\left(\left|C_t - O_t\right| < 0.25(H_t - L_t) \wedge \left|C_t - L_t\right| < 0.1(H_t - L_t)\right) \\
+\text{Pivot Point}t = \frac{H_t + L_t + C_t}{3} \\
+\text{Fib}{n, t} = C_t \pm (H_t - L_t) \cdot \text{Fib}_n
+\end{bmatrix}
+
+Where:
+	•	C_t, O_t, H_t, L_t: Close, Open, High, Low at time t
+	•	\text{Fib}_n \in \{0.236, 0.382, 0.618, \dots\}
+
+⸻
+
+🔸 2. Volume Vector \vec{V}(t)
+
+\vec{V}(t) =
+\begin{bmatrix}
+\text{VWAP}t = \frac{\sum{i=1}^t P_i V_i}{\sum_{i=1}^t V_i} \\
+\text{RVOL}t = \frac{V_t}{\frac{1}{N} \sum{i=1}^{N} V_{t-i}} \\
+\text{OBV}t =
+\begin{cases}
+\text{OBV}{t-1} + V_t & C_t > C_{t-1} \\
+\text{OBV}{t-1} - V_t & C_t < C{t-1} \\
+\text{OBV}_{t-1} & \text{otherwise}
+\end{cases} \\
+\text{Volume Spike}t = \frac{V_t}{\mu(V{t-N:t-1})}
+\end{bmatrix}
+
+⸻
+
+🔸 3. Fundamentals Vector \vec{F}(t)
+
+\vec{F}(t) =
+\begin{bmatrix}
+\text{EPS Surprise}t = \frac{\text{EPS}{\text{Reported}, t} - \text{EPS}{\text{Expected}, t}}{|\text{EPS}{\text{Expected}, t}|} \\
+\text{P/E}_t = \frac{P_t}{\text{EPS}_t} \\
+\text{PEG}_t = \frac{\text{P/E}t}{g_t} \\
+\text{Credit Spread}t = \text{Yield}{\text{Corp}, t} - \text{Yield}{\text{Gov}, t}
+\end{bmatrix}
+
+Where:
+	•	g_t is projected earnings growth rate
+
+⸻
+
+📌 I will continue with Vectors 4–9 next (Quant, Order Flow, Sentiment & Volatility, Liquidity Map, ML, Behavioral Meta), then embed them back into OMNI.
+
+Shall I proceed with the next set of indicator vectors?

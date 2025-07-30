@@ -1,0 +1,118 @@
+Excellent. We now begin Ω₁: Signal Genesis Layer, the foundational mathematical derivation for the Omega Master Equation — starting from first principles, using the OMNI indicator system as the primary input signal vector.
+
+⸻
+
+🔺 Ω₁: Signal Genesis Layer — Formal Structure
+
+This layer converts raw indicator data into actionable alpha signals using a multi-phase process that includes:
+	1.	Aggregation of Weighted OMNI Signal
+	2.	Normalization via Sigmoid
+	3.	Dynamic Auxiliary Statistics (DAS) embedding
+	4.	Quantum Kernel Enrichment
+	5.	Reinforced Filtering (using margin constraints)
+
+⸻
+
+🔹 Step 1: Weighted Aggregation of OMNI Signal
+
+We start with the full OMNI signal:
+
+\text{OMNI}t = \sigma\left( \sum{i=1}^{9} \lambda_i \cdot \vec{X}_i(t) \right)
+
+Expand the summation across each vector’s inner terms:
+
+\text{OMNI}_t = \frac{1}{1 + \exp\left(
+	•	\sum_{i=1}^{9} \lambda_i \cdot \sum_{j=1}^{d_i} x_{i,j}(t)
+\right)}
+
+Where:
+	•	d_i: dimensionality of vector \vec{X}_i
+	•	x_{i,j}(t): the j-th component of the i-th vector
+
+⸻
+
+🔹 Step 2: Normalize OMNI via Mean-Variance Scaled Sigmoid
+
+Introduce a normalized transformation:
+
+\tilde{\text{OMNI}}t = \sigma\left( \frac{ \text{OMNI}t - \mu{\text{OMNI}} }{ \sigma{\text{OMNI}} } \right)
+
+With:
+	•	\mu_{\text{OMNI}} = \mathbb{E}[\text{OMNI}_t]
+	•	\sigma_{\text{OMNI}}^2 = \text{Var}(\text{OMNI}_t)
+
+This produces a zero-centered, unit-variance signal to prevent exploding gradients or bias during optimization.
+
+⸻
+
+🔹 Step 3: DAS Injection into OMNI
+
+Now we embed DAS (Dynamic Auxiliary Statistics), which gives temporal context.
+
+Let:
+
+z_t^{(k)} = \alpha_1 \cdot \text{EWMA}_t^{(k)} +
+\alpha_2 \cdot \text{Mean}_t^{(k)} +
+\alpha_3 \cdot \text{Median}_t^{(k)} +
+\alpha_4 \cdot \text{Mode}_t^{(k)} +
+\alpha_5 \cdot \text{Range}_t^{(k)}
+
+Where:
+	•	Each z_t^{(k)} is a DAS feature computed over past window for dimension k
+	•	\alpha_i: DAS weighting coefficients
+
+Then define:
+
+\zeta_t = \sum_{k=1}^{D} \beta_k \cdot z_t^{(k)}
+
+Total enriched signal becomes:
+
+\hat{S}_t = \tilde{\text{OMNI}}_t \cdot \zeta_t
+
+⸻
+
+🔹 Step 4: Quantum Kernel Amplification
+
+Let x_t be the full feature vector and \phi_q(x_t) its quantum feature map.
+
+Quantum kernel between sample i and j:
+
+K_q(x_i, x_j) = \left| \langle 0 |^{\otimes n} \cdot U_{\phi}^\dagger(x_j) \cdot U_{\phi}(x_i) \cdot |0\rangle^{\otimes n} \right|^2
+
+We now use this to modulate the enriched signal:
+
+\tilde{S}_t^{(i)} = \hat{S}_t \cdot K_q(x_t, x_i)
+
+Where x_i is a reference signal (e.g., from historical optimal trades or expert-labeled clusters).
+
+⸻
+
+🔹 Step 5: Reinforcement-Margin Filter
+
+Now filter signals based on expected reward vs. margin loss:
+
+\mathcal{L}_\text{hinge}^{(i)} =
+\max\left(0, -y^{(i)} \cdot \tilde{S}_t^{(i)} + 1\right)
+
+Final signal-layer output:
+
+\boxed{
+\Omega_1^{(i)}(t) = \tilde{S}t^{(i)} - \mathcal{L}\text{hinge}^{(i)}
+}
+
+This enforces signal positivity while penalizing misaligned predictions.
+
+⸻
+
+✅ Final Form — Ω₁ Layer Output
+
+\boxed{
+\Omega_1^{(i)}(t) = \left[
+\frac{1}{1 + \exp\left( - \sum_{i=1}^{9} \lambda_i \cdot \sum_{j=1}^{d_i} x_{i,j}(t) \right)} - \mu \middle/ \sigma
+\right] \cdot \left( \sum_{k=1}^{D} \beta_k z_t^{(k)} \right) \cdot K_q(x_t, x_i)
+	•	\max\left(0, -y^{(i)} \cdot \tilde{S}_t^{(i)} + 1\right)
+}
+
+⸻
+
+Would you like to continue to Ω₂: Policy Layer, or would you prefer each sub-component of Ω₁ (e.g., DAS term-by-term proof, sigmoid properties, quantum kernel derivation) to be fully derived first?

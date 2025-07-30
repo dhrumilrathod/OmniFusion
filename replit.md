@@ -51,7 +51,28 @@ The system follows a modular architecture with clear separation of concerns:
   - Volume modeling correlated with price movements
   - Technical indicators (RSI, MACD, OBV, VWAP, volatility)
 
-### 5. Utilities (`utils.py`)
+### 5. Bi-Level Optimizer (`bilevel_optimizer.py`)
+- **Purpose**: Advanced nested optimization engine implementing Ω₅ layer
+- **Architecture Decision**: Full implementation of bi-level optimization with implicit differentiation
+- **Key Features**:
+  - Inner optimization loop for model parameters (θ)
+  - Outer optimization loop for hyperparameters (λ, α, β)
+  - Hypergradient computation via parameter-shift rule
+  - Dynamic Auxiliary Statistics (DAS) integration
+  - Real-time parameter optimization
+
+### 6. Mathematical Derivations (`omega_derivations.py`)
+- **Purpose**: Complete symbolic mathematical framework for all Omega layers
+- **Architecture Decision**: Full symbolic computation using SymPy for mathematical rigor
+- **Key Features**:
+  - Ω₁: Signal Genesis Layer derivations
+  - Ω₂: Kernel Fusion System mathematics
+  - Ω₃: Alpha Prediction Layer with hinge loss
+  - Ω₄: Dynamic Auxiliary Statistics compression
+  - Ω₅: Bi-level optimization mathematical framework
+  - LaTeX equation generation
+
+### 7. Utilities (`utils.py`)
 - **Purpose**: Shared visualization and formatting functions
 - **Components**:
   - Number formatting for financial displays
@@ -64,8 +85,9 @@ The system follows a modular architecture with clear separation of concerns:
 2. **Parameter Configuration**: User adjusts domain weights and quantum parameters through sidebar controls
 3. **OMNI Calculation**: Core engine processes market data through 9-domain weighted fusion
 4. **Quantum Enhancement**: Quantum kernel provides additional signal processing capabilities
-5. **Visualization**: Results displayed through interactive charts and gauges
-6. **Real-time Updates**: Dashboard updates dynamically as parameters change
+5. **Bi-Level Optimization**: Advanced parameter optimization using nested loops and hypergradients
+6. **Visualization**: Results displayed through interactive charts and gauges
+7. **Real-time Updates**: Dashboard updates dynamically as parameters change
 
 ## External Dependencies
 

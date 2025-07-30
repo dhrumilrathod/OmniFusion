@@ -1,0 +1,39 @@
+Indicator,Mathematical Equation
+EMA,EMA_t = α * Price_t + (1 - α) * EMA_{t-1}
+MACD,MACD = EMA_{12} - EMA_{26}; Signal = EMA_9(MACD)
+MACD Histogram,Histogram = MACD - Signal
+Pin Bars,PinBar = (|Close - Open| < 0.25 * (High - Low)) AND (|Close - Low| < 0.1 * (High - Low))
+Pivot Points,PP = (High + Low + Close) / 3; R1 = 2*PP - Low; S1 = 2*PP - High
+Fibonacci Levels,F_n = Close ± (High - Low) * Fibonacci Ratio
+VWAP,VWAP = Σ(Price_i * Volume_i) / Σ(Volume_i)
+RVOL,RVOL = Current Volume / Average Volume
+OBV,OBV_t = OBV_{t-1} + Volume if Close_t > Close_{t-1}; else -Volume
+Volume Spike,Spike = Volume_t / Mean(Volume_{n})
+EPS Surprise,Surprise % = (Reported EPS - Expected EPS) / |Expected EPS|
+P/E Ratio,P/E = Price / Earnings per Share
+PEG Ratio,PEG = (P/E) / Earnings Growth Rate
+Credit Spread,Spread = Yield_{Corp} - Yield_{Govt}
+ROC,ROC = (Price_t - Price_{t-n}) / Price_{t-n} * 100
+RSI,RSI = 100 - 100 / (1 + RS); RS = AvgGain / AvgLoss
+ADX,ADX = EMA(DI+ - DI-) / (DI+ + DI-) * 100
+Bollinger Band Width,Width = (Upper Band - Lower Band) / Middle Band
+Delta,Delta = Volume_{Buy} - Volume_{Sell}
+CVD,CVD_t = CVD_{t-1} + Delta_t
+Bid/Ask Imbalance,Imbalance = (Bid Size - Ask Size) / (Bid Size + Ask Size)
+Iceberg Orders,Detected via recurring small fills at same price level
+VIX,Derived from S&P 500 options IVs: VIX ≈ sqrt(Σ Option Variance Weighted by Strike Price)
+Put/Call Ratio,PCR = Total Put Volume / Total Call Volume
+GEX,Gamma Exposure = Σ(Options Gamma * Open Interest * Price^2)
+IV Skew,Skew = IV_{OTM Puts} - IV_{OTM Calls}
+VWAP Anchors,VWAP_session = Σ(Price_i * Volume_i) / Σ(Volume_i) since session start
+Order Block,Block = Zone of prior accumulation/distribution marked by imbalance + large candles
+FVG,FVG = Gaps between 3-candle patterns: if Close_1 < Open_3 with no overlap
+Volume Profile,VPOC = Price level with highest volume traded
+XGBoost Forecast,y_hat = Σ(leaf_score of tree_i for input x)
+SVM,Decision = sign(w ⋅ x + b); Probability via Platt scaling
+LSTM,"h_t = LSTM(h_{t-1}, x_t); Output = Dense(h_t)"
+Ensemble,Prediction = Σ(w_i * Model_i(x))
+Social Sentiment,Score = Σ(post_i * sentiment_i) / N
+Short Interest,Short Interest Ratio = Short Float / Avg Daily Volume
+News Sensitivity,Spike = δ(P) following sentiment-tagged headlines
+Anchoring Bias,Bias = |Price - Anchored VWAP| / Anchored VWAP

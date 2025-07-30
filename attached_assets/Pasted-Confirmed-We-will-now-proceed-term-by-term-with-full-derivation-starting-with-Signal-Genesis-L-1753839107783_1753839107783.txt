@@ -1,0 +1,69 @@
+Confirmed. We will now proceed term-by-term with full derivation, starting with Ω₁: Signal Genesis Layer and expanding every minor, sub, and nested component mathematically.
+
+🧮 Ω₁: Signal Genesis Layer – Deep Mathematical Derivation
+
+⸻
+
+Raw Feature Space
+
+Let the input data be time-series observations:
+\mathbf{X}_t = \left[x_t^{(1)}, x_t^{(2)}, \ldots, x_t^{(m)}\right] \in \mathbb{R}^m
+where x_t^{(j)} is the j-th raw feature at time t.
+
+⸻
+
+Statistical Operators per Feature
+
+Let’s define z_t^{(j)} to be a statistical transformation applied to feature x_t^{(j)}. The Dynamic Auxiliary Statistics (DAS) vector is composed of five core transformations:
+	1.	Exponential Weighted Moving Average (EWMA):
+\text{EWMA}t^{(j)} = \alpha \cdot x_t^{(j)} + (1 - \alpha) \cdot \text{EWMA}{t-1}^{(j)}
+	2.	Median over Window W:
+\text{Median}t^{(j)} = \text{median}(x{t-W}^{(j)}, \ldots, x_t^{(j)})
+	3.	Range:
+\text{Range}t^{(j)} = \max{i \in [t-W, t]} x_i^{(j)} - \min_{i \in [t-W, t]} x_i^{(j)}
+	4.	Skewness:
+\text{Skew}t^{(j)} = \frac{1}{W} \sum{i=1}^{W} \left(\frac{x_{t-i}^{(j)} - \mu_j}{\sigma_j}\right)^3
+	5.	Kurtosis:
+\text{Kurt}t^{(j)} = \frac{1}{W} \sum{i=1}^{W} \left(\frac{x_{t-i}^{(j)} - \mu_j}{\sigma_j}\right)^4
+
+with:
+	•	\mu_j: mean of windowed values
+	•	\sigma_j: standard deviation of windowed values
+
+⸻
+
+DAS Vector Construction
+
+Let:
+\vec{z}_t^{(j)} = \begin{bmatrix}
+\text{EWMA}_t^{(j)} \\
+\text{Median}_t^{(j)} \\
+\text{Range}_t^{(j)} \\
+\text{Skew}_t^{(j)} \\
+\text{Kurt}_t^{(j)}
+\end{bmatrix}
+\in \mathbb{R}^5
+
+For each j-th feature, the weighted DAS score is:
+\text{DAS}t^{(j)} = \sum{k=1}^{5} \beta_k \cdot z_t^{(j,k)}
+\quad \text{with} \quad \sum_{k=1}^5 \beta_k = 1
+
+⸻
+
+Final Signal Transformation (Per Feature)
+
+For input into downstream kernels or activation (e.g. sigmoid), the transformed feature becomes:
+
+x_t^{*(j)} = \sigma\left( \text{DAS}_t^{(j)} \right)
+\quad \text{where} \quad \sigma(x) = \frac{1}{1 + e^{-x}}
+
+We define the total processed feature vector:
+\mathbf{x}_t^* = \left[x_t^{(1)}, \ldots, x_t^{(m)}\right]
+\in \mathbb{R}^m
+
+⸻
+
+✅ Conclusion:
+This completes the full expansion and derivation for Ω₁ — including every transformation, statistical sub-term, and the final transformation into sigmoid-normalized processed features \mathbf{x}_t^*.
+
+Shall we now proceed to Ω₂: Kernel Fusion System with full symbolic expansion of classical + quantum + DAS fusion kernels?
