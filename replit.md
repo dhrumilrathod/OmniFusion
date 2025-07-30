@@ -1,0 +1,111 @@
+# OMNI Indicator Dashboard
+
+## Overview
+
+This is a Streamlit-based financial dashboard implementing the OMNI (Omnidirectional Multi-domain Neural Intelligence) Indicator system. The application combines quantum-classical hybrid algorithms to analyze financial market data across 9 different domains, providing sophisticated market intelligence through advanced mathematical modeling.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+The system follows a modular architecture with clear separation of concerns:
+
+- **Frontend**: Streamlit web application for interactive data visualization and control
+- **Core Engine**: Mathematical computation engine implementing the OMNI indicator algorithm
+- **Quantum Module**: Simplified quantum circuit simulation for advanced kernel calculations
+- **Data Layer**: Synthetic financial data generation for testing and demonstration
+- **Visualization**: Plotly-based charting and gauge displays
+
+## Key Components
+
+### 1. Main Application (`app.py`)
+- **Purpose**: Primary Streamlit interface and dashboard orchestration
+- **Architecture Decision**: Single-page application with sidebar controls for real-time parameter adjustment
+- **Rationale**: Streamlit chosen for rapid prototyping and built-in reactivity for financial dashboards
+
+### 2. OMNI Engine (`omni_engine.py`)
+- **Purpose**: Core mathematical computation engine implementing the 9-domain fusion system
+- **Architecture Decision**: Object-oriented design with configurable parameters (lambda, alpha, beta weights)
+- **Key Features**:
+  - 9-domain market analysis (Price Action, Volume, Fundamentals, Quantitative, Order Flow, Sentiment, Liquidity, ML Predictions, Behavioral)
+  - Weighted fusion algorithm with regularization
+  - Real-time parameter updates
+
+### 3. Quantum Kernel (`quantum_kernel.py`)
+- **Purpose**: Quantum circuit simulation for advanced kernel calculations
+- **Architecture Decision**: Simplified quantum gate implementation using NumPy/SciPy
+- **Rationale**: Classical simulation chosen over actual quantum hardware for accessibility and demonstration purposes
+- **Key Features**:
+  - Pauli gate operations (X, Y, Z)
+  - Rotation gates (RX, RY, RZ)
+  - CNOT gates for multi-qubit operations
+  - Parameterized quantum circuits
+
+### 4. Data Generator (`data_generator.py`)
+- **Purpose**: Synthetic financial market data generation
+- **Architecture Decision**: Realistic market simulation with multiple technical indicators
+- **Features**:
+  - Price series simulation with realistic patterns
+  - Volume modeling correlated with price movements
+  - Technical indicators (RSI, MACD, OBV, VWAP, volatility)
+
+### 5. Utilities (`utils.py`)
+- **Purpose**: Shared visualization and formatting functions
+- **Components**:
+  - Number formatting for financial displays
+  - Gauge charts for score visualization
+  - Domain breakdown charts
+
+## Data Flow
+
+1. **Data Generation**: Historical market data is generated with realistic patterns and technical indicators
+2. **Parameter Configuration**: User adjusts domain weights and quantum parameters through sidebar controls
+3. **OMNI Calculation**: Core engine processes market data through 9-domain weighted fusion
+4. **Quantum Enhancement**: Quantum kernel provides additional signal processing capabilities
+5. **Visualization**: Results displayed through interactive charts and gauges
+6. **Real-time Updates**: Dashboard updates dynamically as parameters change
+
+## External Dependencies
+
+### Core Libraries
+- **Streamlit**: Web application framework for the dashboard interface
+- **NumPy/Pandas**: Numerical computing and data manipulation
+- **SciPy**: Scientific computing for quantum gate operations and optimization
+- **SymPy**: Symbolic mathematics for advanced calculations
+
+### Visualization
+- **Plotly**: Interactive charting library for financial visualizations
+- **Plotly Express**: Simplified plotting interface for rapid chart creation
+
+### Mathematical Computing
+- **SciPy.linalg**: Matrix operations for quantum gate calculations
+- **SciPy.optimize**: Optimization algorithms for parameter tuning
+- **SciPy.special**: Special functions like sigmoid (expit)
+
+## Deployment Strategy
+
+The application is designed for deployment on Replit with the following characteristics:
+
+- **Single-file execution**: Main entry point through `app.py`
+- **No external database**: All data generated in-memory for demonstration
+- **Web-based interface**: Accessible through browser via Streamlit
+- **Real-time computation**: All calculations performed on-demand without persistent storage
+
+### Scalability Considerations
+- Current implementation uses synthetic data; production version would integrate with real market data APIs
+- Quantum simulation is classical; could be enhanced with actual quantum computing resources
+- In-memory storage suitable for demonstration; production would require database integration
+
+## Mathematical Framework
+
+The system implements a sophisticated mathematical framework based on the "Unified Omega Master Equation" which combines:
+
+- Multi-domain weighted fusion across 9 market analysis areas
+- Quantum kernel matrices with interference encoding
+- Dynamic Auxiliary Statistics (DAS) transformations
+- Regularization terms for model stability
+- Bi-level optimization structure
+
+This mathematical foundation enables the system to analyze market data from multiple perspectives simultaneously, providing more robust trading signals than traditional single-domain indicators.

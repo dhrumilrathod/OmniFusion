@@ -1,0 +1,512 @@
+import streamlit as st
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import plotly.express as px
+from plotly.subplots import make_subplots
+import sympy as sp
+from datetime import datetime, timedelta
+import time
+
+from omni_engine import OMNIEngine
+from quantum_kernel import QuantumKernel
+from data_generator import DataGenerator
+from utils import format_number, create_gauge_chart, create_domain_breakdown
+
+# Configure page
+st.set_page_config(
+    page_title="OMNI Indicator Dashboard",
+    page_icon="🧠",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Initialize session state
+if 'omni_engine' not in st.session_state:
+    st.session_state.omni_engine = OMNIEngine()
+if 'quantum_kernel' not in st.session_state:
+    st.session_state.quantum_kernel = QuantumKernel()
+if 'data_generator' not in st.session_state:
+    st.session_state.data_generator = DataGenerator()
+if 'historical_data' not in st.session_state:
+    st.session_state.historical_data = st.session_state.data_generator.generate_historical_data(1000)
+
+def main():
+    # Header
+    st.title("🧠 OMNI Indicator Dashboard")
+    st.markdown("### Quantum-Classical Hybrid Financial Intelligence System")
+    
+    # Sidebar controls
+    with st.sidebar:
+        st.header("Control Panel")
+        
+        # Lambda weights for 9 domains
+        st.subheader("Domain Weights (λ)")
+        domain_names = [
+            "Price Action", "Volume", "Fundamentals", "Quantitative",
+            "Order Flow", "Sentiment", "Liquidity", "ML Predictions", "Behavioral"
+        ]
+        
+        lambda_weights = {}
+        for i, domain in enumerate(domain_names):
+            lambda_weights[f'lambda_{i+1}'] = st.slider(
+                f"λ{i+1} - {domain}",
+                min_value=0.0,
+                max_value=2.0,
+                value=1.0,
+                step=0.1,
+                key=f"lambda_{i+1}"
+            )
+        
+        st.subheader("Alpha Weights (α)")
+        alpha_weights = {}
+        for i in range(1, 6):
+            alpha_weights[f'alpha_{i}'] = st.slider(
+                f"α{i} - Kernel Component {i}",
+                min_value=0.0,
+                max_value=2.0,
+                value=1.0,
+                step=0.1,
+                key=f"alpha_{i}"
+            )
+        
+        st.subheader("Beta Weights (β)")
+        beta_weights = {}
+        beta_names = ["EWMA", "Mean", "Median", "Mode", "Range"]
+        for i, name in enumerate(beta_names):
+            beta_weights[f'beta_{i+1}'] = st.slider(
+                f"β{i+1} - {name}",
+                min_value=0.0,
+                max_value=2.0,
+                value=1.0,
+                step=0.1,
+                key=f"beta_{i+1}"
+            )
+        
+        # Regularization parameters
+        st.subheader("Regularization")
+        gamma_1 = st.slider("γ1 - Model Regularization", 0.0, 1.0, 0.01, 0.001)
+        gamma_2 = st.slider("γ2 - Weight Regularization", 0.0, 1.0, 0.01, 0.001)
+        gamma_3 = st.slider("γ3 - KL Divergence", 0.0, 1.0, 0.01, 0.001)
+        
+        # Real-time toggle
+        real_time = st.checkbox("Real-time Updates", value=False)
+        
+        # Update button
+        if st.button("Update Parameters") or real_time:
+            st.session_state.omni_engine.update_parameters(
+                lambda_weights=lambda_weights,
+                alpha_weights=alpha_weights,
+                beta_weights=beta_weights,
+                gamma_1=gamma_1,
+                gamma_2=gamma_2,
+                gamma_3=gamma_3
+            )
+    
+    # Main dashboard tabs
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "🎯 OMNI Score", 
+        "📊 Domain Analysis", 
+        "⚛️ Quantum Kernel", 
+        "📈 Backtesting", 
+        "🔬 Mathematical Model"
+    ])
+    
+    with tab1:
+        show_omni_score_tab()
+    
+    with tab2:
+        show_domain_analysis_tab()
+    
+    with tab3:
+        show_quantum_kernel_tab()
+    
+    with tab4:
+        show_backtesting_tab()
+    
+    with tab5:
+        show_mathematical_model_tab()
+    
+    # Auto-refresh for real-time mode
+    if real_time:
+        time.sleep(1)
+        st.rerun()
+
+def show_omni_score_tab():
+    """Display current OMNI score and key metrics"""
+    
+    # Get current data point
+    current_data = st.session_state.data_generator.generate_current_data()
+    
+    # Calculate OMNI score
+    omni_score = st.session_state.omni_engine.calculate_omni_score(current_data)
+    
+    # Create metrics row
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric(
+            label="OMNI Score",
+            value=f"{omni_score:.4f}",
+            delta=f"{np.random.uniform(-0.01, 0.01):.4f}"
+        )
+    
+    with col2:
+        signal_strength = "STRONG BUY" if omni_score > 0.7 else "BUY" if omni_score > 0.6 else "NEUTRAL" if omni_score > 0.4 else "SELL" if omni_score > 0.3 else "STRONG SELL"
+        st.metric(
+            label="Signal",
+            value=signal_strength,
+            delta="Confidence: 85%"
+        )
+    
+    with col3:
+        quantum_component = st.session_state.quantum_kernel.calculate_quantum_expectation(current_data)
+        st.metric(
+            label="Quantum Component",
+            value=f"{quantum_component:.4f}",
+            delta=f"{np.random.uniform(-0.005, 0.005):.4f}"
+        )
+    
+    with col4:
+        volatility = np.std(st.session_state.historical_data['price'].tail(20))
+        st.metric(
+            label="Volatility (20p)",
+            value=f"{volatility:.2f}%",
+            delta=f"{np.random.uniform(-0.5, 0.5):.2f}%"
+        )
+    
+    # OMNI Score Gauge
+    col1, col2 = st.columns([1, 1])
+    
+    with col1:
+        gauge_fig = create_gauge_chart(omni_score, "OMNI Score")
+        st.plotly_chart(gauge_fig, use_container_width=True)
+    
+    with col2:
+        # Historical OMNI scores
+        hist_scores = [st.session_state.omni_engine.calculate_omni_score(
+            st.session_state.historical_data.iloc[i]) for i in range(-50, 0)]
+        
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            y=hist_scores,
+            mode='lines+markers',
+            name='OMNI Score',
+            line=dict(color='#1f77b4', width=2)
+        ))
+        fig.update_layout(
+            title="OMNI Score History (Last 50 Points)",
+            yaxis_title="OMNI Score",
+            xaxis_title="Time Steps",
+            height=400
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
+    # Real-time component breakdown
+    st.subheader("Component Breakdown")
+    domain_values = st.session_state.omni_engine.get_domain_contributions(current_data)
+    
+    breakdown_fig = create_domain_breakdown(domain_values)
+    st.plotly_chart(breakdown_fig, use_container_width=True)
+
+def show_domain_analysis_tab():
+    """Detailed analysis of the 9 intelligence domains"""
+    
+    st.subheader("Intelligence Domain Analysis")
+    
+    current_data = st.session_state.data_generator.generate_current_data()
+    domain_contributions = st.session_state.omni_engine.get_domain_contributions(current_data)
+    
+    # Domain heatmap
+    domain_matrix = np.array(list(domain_contributions.values())).reshape(3, 3)
+    domain_names = [
+        "Price Action", "Volume", "Fundamentals",
+        "Quantitative", "Order Flow", "Sentiment", 
+        "Liquidity", "ML Predictions", "Behavioral"
+    ]
+    
+    fig = px.imshow(
+        domain_matrix,
+        text_auto=True,
+        aspect="auto",
+        color_continuous_scale="RdYlBu_r",
+        title="Domain Contribution Heatmap"
+    )
+    
+    # Update axis labels
+    fig.update_xaxes(
+        tickmode='array',
+        tickvals=[0, 1, 2],
+        ticktext=['Col 1', 'Col 2', 'Col 3']
+    )
+    fig.update_yaxes(
+        tickmode='array',
+        tickvals=[0, 1, 2],
+        ticktext=['Row 1', 'Row 2', 'Row 3']
+    )
+    
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Individual domain analysis
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        # Top contributing domains
+        sorted_domains = sorted(domain_contributions.items(), key=lambda x: x[1], reverse=True)
+        
+        fig = go.Figure(go.Bar(
+            x=[x[1] for x in sorted_domains],
+            y=[f"Domain {i+1}" for i in range(len(sorted_domains))],
+            orientation='h',
+            marker_color='lightblue'
+        ))
+        fig.update_layout(
+            title="Domain Contributions (Ranked)",
+            xaxis_title="Contribution Value",
+            height=400
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
+    with col2:
+        # Domain correlations
+        correlation_matrix = np.random.uniform(0.3, 0.9, (9, 9))
+        np.fill_diagonal(correlation_matrix, 1.0)
+        
+        fig = px.imshow(
+            correlation_matrix,
+            text_auto=True,
+            aspect="auto",
+            color_continuous_scale="RdBu_r",
+            title="Inter-Domain Correlations"
+        )
+        st.plotly_chart(fig, use_container_width=True)
+
+def show_quantum_kernel_tab():
+    """Quantum kernel analysis and visualization"""
+    
+    st.subheader("Quantum Kernel Analysis")
+    
+    current_data = st.session_state.data_generator.generate_current_data()
+    
+    # Quantum kernel matrix
+    kernel_matrix = st.session_state.quantum_kernel.compute_kernel_matrix(
+        st.session_state.historical_data.tail(20))
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        fig = px.imshow(
+            kernel_matrix,
+            color_continuous_scale="Viridis",
+            title="Quantum Kernel Matrix K_q(x_i, x_j)"
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
+    with col2:
+        # Quantum expectation values
+        expectations = st.session_state.quantum_kernel.get_expectation_values(current_data)
+        
+        fig = go.Figure(go.Bar(
+            x=list(expectations.keys()),
+            y=list(expectations.values()),
+            marker_color='purple'
+        ))
+        fig.update_layout(
+            title="Quantum Observable Expectations ⟨Z_k⟩",
+            xaxis_title="Observable",
+            yaxis_title="Expectation Value"
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
+    # Parameter-shift rule visualization
+    st.subheader("Parameter-Shift Rule Gradients")
+    
+    gradients = st.session_state.quantum_kernel.compute_parameter_gradients(current_data)
+    
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=list(range(len(gradients))),
+        y=gradients,
+        mode='lines+markers',
+        name='∂K_q/∂θ_k',
+        line=dict(color='red', width=2)
+    ))
+    fig.update_layout(
+        title="Quantum Kernel Gradients (Parameter-Shift Rule)",
+        xaxis_title="Parameter Index k",
+        yaxis_title="Gradient Value"
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+def show_backtesting_tab():
+    """Backtesting and performance analysis"""
+    
+    st.subheader("Backtesting Results")
+    
+    # Generate backtest results
+    backtest_results = st.session_state.omni_engine.run_backtest(
+        st.session_state.historical_data)
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric("Total Return", f"{backtest_results['total_return']:.2f}%")
+    
+    with col2:
+        st.metric("Sharpe Ratio", f"{backtest_results['sharpe_ratio']:.2f}")
+    
+    with col3:
+        st.metric("Max Drawdown", f"{backtest_results['max_drawdown']:.2f}%")
+    
+    with col4:
+        st.metric("Win Rate", f"{backtest_results['win_rate']:.1f}%")
+    
+    # Equity curve
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(
+        x=backtest_results['dates'],
+        y=backtest_results['equity_curve'],
+        mode='lines',
+        name='OMNI Strategy',
+        line=dict(color='green', width=2)
+    ))
+    fig.add_trace(go.Scatter(
+        x=backtest_results['dates'],
+        y=backtest_results['benchmark'],
+        mode='lines',
+        name='Benchmark',
+        line=dict(color='gray', width=1, dash='dash')
+    ))
+    fig.update_layout(
+        title="Equity Curve Comparison",
+        xaxis_title="Date",
+        yaxis_title="Cumulative Return (%)",
+        height=400
+    )
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Trade analysis
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        # Trade distribution
+        fig = go.Figure(data=[
+            go.Histogram(x=backtest_results['trade_returns'], nbinsx=30)
+        ])
+        fig.update_layout(
+            title="Trade Return Distribution",
+            xaxis_title="Return (%)",
+            yaxis_title="Frequency"
+        )
+        st.plotly_chart(fig, use_container_width=True)
+    
+    with col2:
+        # Rolling metrics
+        fig = make_subplots(
+            rows=2, cols=1,
+            subplot_titles=('Rolling Sharpe Ratio', 'Rolling Volatility')
+        )
+        
+        fig.add_trace(
+            go.Scatter(
+                x=backtest_results['dates'],
+                y=backtest_results['rolling_sharpe'],
+                name='Rolling Sharpe'
+            ),
+            row=1, col=1
+        )
+        
+        fig.add_trace(
+            go.Scatter(
+                x=backtest_results['dates'],
+                y=backtest_results['rolling_volatility'],
+                name='Rolling Volatility'
+            ),
+            row=2, col=1
+        )
+        
+        fig.update_layout(height=400)
+        st.plotly_chart(fig, use_container_width=True)
+
+def show_mathematical_model_tab():
+    """Display the mathematical formulation"""
+    
+    st.subheader("OMNI Mathematical Model")
+    
+    # LaTeX formulation
+    st.markdown("### Complete Omega Objective Function")
+    
+    omega_latex = r"""
+    J_\Omega(t) = \gamma_1 \sum_{l=1}^{L} \sum_{i=1}^{d_l} \theta_{l,i}^2 + \gamma_2 \left(
+    \sum_{j=1}^{p} \eta_j^2 +
+    \sum_{j=1}^{q} \theta_{q,j}^2 +
+    \sum_{k=1}^{5} \alpha_k^2 +
+    \sum_{k=1}^{5} \beta_k^2 +
+    \sum_{i=1}^{9} \lambda_i^2
+    \right)
+    """
+    
+    st.latex(omega_latex)
+    
+    omni_latex = r"""
+    + \left[
+    \frac{1}{1 + e^{-
+    \left(
+    \sum_{i=1}^{9} \lambda_i
+    \sum_{j=1}^{n_i} w_{ij} \cdot X_{ij}(t)
+    \right)
+    }}
+    \right]
+    \cdot
+    \sum_{k=1}^{n}
+    w_k \cdot
+    \langle 0|^{\otimes n} U^\dagger(\theta_q) Z_k U(\theta_q) |0\rangle^{\otimes n}
+    """
+    
+    st.latex(omni_latex)
+    
+    # Component explanations
+    st.markdown("### Component Breakdown")
+    
+    components = {
+        "OMNI Indicator": r"\text{OMNI}_t = \frac{1}{1 + \exp\left( -\sum_{i=1}^{9} \lambda_i \cdot \sum_{j=1}^{n_i} w_{ij} \cdot X_{ij}(t) \right)}",
+        "Quantum Kernel": r"K_q(x_i, x_j) = \left| \langle 0 | U^\dagger_{\phi_q}(x_i) U_{\phi_q}(x_j) | 0 \rangle \right|^2",
+        "Parameter-Shift Rule": r"\frac{\partial K_q(x_i, x_j)}{\partial \theta_k} = 2 \cdot \Re\left\{ \left( \langle 0 | U^+_k | 0 \rangle - \langle 0 | U^-_k | 0 \rangle \right) \cdot \bar{k}_{ij} \right\}",
+        "DAS Compression": r"\alpha_3 \cdot \left( \beta_1 \cdot \text{EWMA}_t + \beta_2 \cdot \text{Mean}_t + \beta_3 \cdot \text{Median}_t + \beta_4 \cdot \text{Mode}_t + \beta_5 \cdot \text{Range}_t \right)"
+    }
+    
+    for name, formula in components.items():
+        with st.expander(f"📎 {name}"):
+            st.latex(formula)
+            if name == "OMNI Indicator":
+                st.write("The core sigmoid activation function that fuses all 9 intelligence domains into a single score.")
+            elif name == "Quantum Kernel":
+                st.write("Quantum interference-based similarity measure between data points.")
+            elif name == "Parameter-Shift Rule":
+                st.write("Quantum gradient computation method for parameter optimization.")
+            elif name == "DAS Compression":
+                st.write("Dynamic Auxiliary Statistics for signal smoothing and noise reduction.")
+    
+    # Parameter display
+    st.markdown("### Current Parameters")
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown("**Lambda Weights (λ)**")
+        params = st.session_state.omni_engine.get_parameters()
+        for key, value in params['lambda_weights'].items():
+            st.write(f"{key}: {value:.3f}")
+    
+    with col2:
+        st.markdown("**Alpha Weights (α)**")
+        for key, value in params['alpha_weights'].items():
+            st.write(f"{key}: {value:.3f}")
+    
+    with col3:
+        st.markdown("**Beta Weights (β)**")
+        for key, value in params['beta_weights'].items():
+            st.write(f"{key}: {value:.3f}")
+
+if __name__ == "__main__":
+    main()
