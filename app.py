@@ -71,6 +71,16 @@ if 'real_time_updater' not in st.session_state:
         st.session_state.execution_engine
     )
 
+# Global helper functions
+def safe_divide(a, b, default=0.0):
+    """Safe division that handles zero and NaN"""
+    try:
+        if b == 0 or np.isnan(b) or np.isnan(a):
+            return default
+        return a / b
+    except:
+        return default
+
 def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, float]:
     """Extract OMNI features from live market data"""
     if len(market_data) < 20:
@@ -81,13 +91,14 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
     latest = market_data.iloc[-1]
     
     # Price action features
-    returns = market_data['close'].pct_change()
+    returns = market_data['close'].pct_change().fillna(0)
     price_momentum = returns.rolling(20).mean().iloc[-1] * 100
-    price_acceleration = returns.diff().rolling(10).mean().iloc[-1] * 100
+    price_acceleration = returns.diff().fillna(0).rolling(10).mean().iloc[-1] * 100
     
     # Volume features
-    volume_ratio = latest['volume'] / market_data['volume'].rolling(20).mean().iloc[-1]
-    volume_trend = market_data['volume'].rolling(20).apply(lambda x: np.polyfit(range(len(x)), x, 1)[0]).iloc[-1]
+    volume_mean = market_data['volume'].rolling(20).mean().iloc[-1]
+    volume_ratio = safe_divide(latest['volume'], volume_mean, 1.0)
+    volume_trend = market_data['volume'].rolling(20).apply(lambda x: np.polyfit(range(len(x)), x, 1)[0] if len(x) > 1 else 0).iloc[-1]
     
     # Technical indicators
     rsi = latest.get('rsi', 50)
@@ -102,8 +113,9 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
     spread_estimate = latest.get('spread_estimate', 0.001)
     
     # Market microstructure
-    high_low_ratio = (latest['high'] - latest['low']) / latest['close']
-    close_position = (latest['close'] - latest['low']) / (latest['high'] - latest['low']) if latest['high'] != latest['low'] else 0.5
+    high_low_diff = latest['high'] - latest['low']
+    high_low_ratio = safe_divide(high_low_diff, latest['close'], 0.02)
+    close_position = safe_divide(latest['close'] - latest['low'], high_low_diff, 0.5)
     
     # Calculate features for 9 domains
     features = {
@@ -112,7 +124,7 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
         'feature_2': 0.5,  # Fundamentals (placeholder for real fundamental data)
         'feature_3': np.tanh(volatility - 0.15),  # Quantitative
         'feature_4': close_position - 0.5,  # Order Flow proxy
-        'feature_5': (rsi - 50) / 50,  # Sentiment
+        'feature_5': safe_divide(rsi - 50, 50, 0),  # Sentiment
         'feature_6': liquidity_score - 0.5,  # Liquidity
         'feature_7': np.tanh(macd),  # ML Predictions proxy
         'feature_8': np.tanh(high_low_ratio - 0.02)  # Behavioral proxy
@@ -120,6 +132,8 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
     
     # Ensure all features are within reasonable bounds
     for key in features:
+        if np.isnan(features[key]) or np.isinf(features[key]):
+            features[key] = 0.0
         features[key] = np.clip(features[key], -1, 1)
     
     return features
@@ -129,165 +143,188 @@ def main():
     st.title("🧠 OMNI Indicator - Self-Organizing Intelligence")
     st.markdown("### Autonomous Quantum-Classical Hybrid Financial Trading System")
     
-    # Real-time price display at the top
+    # Sidebar - Simplified One-Button Control
+    with st.sidebar:
+        st.header("🎯 One-Click Trading System")
+        
+        # Simple ticker input
+        ticker_input = st.text_input(
+            "Stock Symbol",
+            value=st.session_state.ticker_symbol,
+            help="Enter stock symbol (e.g., AAPL, MSFT, SPY)"
+        )
+        
+        # THE ONE BUTTON
+        if st.button(
+            "⚡ START AUTONOMOUS TRADING" if not st.session_state.streaming_active else "🛑 STOP TRADING",
+            type="primary",
+            use_container_width=True,
+            help="Starts real-time data streaming, quantum analysis, and self-optimization"
+        ):
+            if not st.session_state.streaming_active:
+                # Start everything with one click
+                with st.spinner("🚀 Initializing quantum-classical hybrid system..."):
+                    try:
+                        # 1. Load market data
+                        market_data = st.session_state.live_fetcher.fetch_ticker_data(
+                            ticker_input, period="1d", interval="1m"
+                        )
+                        
+                        if not market_data.empty:
+                            st.session_state.ticker_symbol = ticker_input
+                            st.session_state.market_data = market_data
+                            
+                            # 2. Start real-time streaming (100ms updates)
+                            if st.session_state.realtime_streamer:
+                                st.session_state.realtime_streamer.stop_stream()
+                            
+                            streamer = RealTimeStream(str(ticker_input), update_interval=0.1)
+                            streamer.add_callback(st.session_state.real_time_updater)
+                            streamer.start_stream()
+                            
+                            st.session_state.realtime_streamer = streamer
+                            st.session_state.streaming_active = True
+                            
+                            # 3. Start self-optimization
+                            if not st.session_state.optimization_started:
+                                data_generator = create_market_data_generator(
+                                    st.session_state.live_fetcher, 
+                                    str(ticker_input)
+                                )
+                                st.session_state.self_optimizer.start_continuous_optimization(
+                                    data_generator, 
+                                    interval=30
+                                )
+                                st.session_state.optimization_started = True
+                            
+                            st.success("✅ Trading system active!")
+                        else:
+                            st.error(f"No data available for {ticker_input}")
+                    except Exception as e:
+                        st.error(f"Error: {str(e)}")
+            else:
+                # Stop everything
+                if st.session_state.realtime_streamer:
+                    st.session_state.realtime_streamer.stop_stream()
+                st.session_state.streaming_active = False
+                if st.session_state.optimization_started:
+                    st.session_state.self_optimizer.stop_continuous_optimization()
+                    st.session_state.optimization_started = False
+                st.success("Trading system stopped")
+        
+        # Parameter Guide
+        st.divider()
+        st.subheader("📖 Parameter Guide")
+        
+        with st.expander("🎯 What Each Parameter Affects", expanded=True):
+            st.markdown("""
+            **OMNI Score (0-1)**: Master trading signal
+            - `> 0.6`: Strong BUY signal
+            - `0.4-0.6`: HOLD position
+            - `< 0.4`: Strong SELL signal
+            
+            **9 Domain Weights (λ)**: Auto-optimized importance
+            1. **Price Action**: Momentum & trend strength
+            2. **Volume**: Market participation level
+            3. **Fundamentals**: Company health metrics
+            4. **Quantitative**: Math models & volatility
+            5. **Order Flow**: Buy/sell pressure
+            6. **Sentiment**: Market emotion indicator
+            7. **Liquidity**: Trade execution quality
+            8. **ML Predictions**: AI forecast accuracy
+            9. **Behavioral**: Trader psychology patterns
+            
+            **Key Correlations**:
+            - Price ↔ Volume: High volume confirms price moves
+            - Volatility ↔ Sentiment: Fear increases volatility
+            - Liquidity ↔ Spread: Better liquidity = tighter spreads
+            - Order Flow ↔ Price: Imbalance drives direction
+            """)
+        
+        # Live System Status
+        st.divider()
+        st.subheader("🧬 Live System Status")
+        
+        opt_summary = st.session_state.self_optimizer.get_optimization_summary()
+        current_state = opt_summary['current_state']
+        
+        # Compact status display
+        if st.session_state.streaming_active:
+            st.success("🟢 LIVE TRADING ACTIVE")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                st.metric("Performance", f"{current_state['performance_score']:.3f}")
+                st.metric("Market", current_state['market_state'])
+            
+            with col2:
+                st.metric("Volatility", current_state['volatility_regime'])
+                st.metric("Cycles", current_state['optimization_iteration'])
+            
+            # Mini performance chart
+            if opt_summary['performance_history']:
+                perf_data = [h['performance_score'] for h in opt_summary['performance_history'][-20:]]
+                fig = go.Figure(data=[go.Scatter(y=perf_data, mode='lines', line=dict(color='green', width=2))])
+                fig.update_layout(height=150, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
+                fig.update_xaxis(visible=False)
+                fig.update_yaxis(visible=False)
+                st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("⏸️ System Ready - Click button to start")
+        
+
+    
+    # Live Price Display Panel (when streaming)
     if st.session_state.streaming_active and st.session_state.realtime_streamer:
         latest = st.session_state.realtime_streamer.get_latest()
         if latest:
+            # Real-time metrics display
+            st.markdown("### 📊 Live Market Data")
             col1, col2, col3, col4, col5 = st.columns(5)
             
             with col1:
+                price = latest.get('price', 0)
+                prev_price = latest.get('prev_price', price)
+                price_change = safe_divide(price - prev_price, prev_price, 0) * 100
                 st.metric(
-                    label=f"{st.session_state.ticker_symbol} Price",
-                    value=f"${latest['price']:.2f}",
-                    delta=f"{((latest['price'] - latest.get('prev_price', latest['price'])) / latest.get('prev_price', latest['price']) * 100):.2f}%"
+                    label=f"{st.session_state.ticker_symbol}",
+                    value=f"${price:.2f}",
+                    delta=f"{price_change:.2f}%"
                 )
             
             with col2:
+                omni_score = latest.get('omni_score', 0.5)
+                signal = 'BUY' if omni_score > 0.6 else 'SELL' if omni_score < 0.4 else 'HOLD'
                 st.metric(
-                    label="Bid/Ask",
-                    value=f"${latest['bid']:.2f} / ${latest['ask']:.2f}",
-                    delta=f"Spread: ${latest['spread']:.3f}"
+                    label="OMNI Signal",
+                    value=f"{omni_score:.4f}",
+                    delta=signal
                 )
             
             with col3:
-                omni_score = latest.get('omni_score', 0.5)
                 st.metric(
-                    label="OMNI Score (Live)",
-                    value=f"{omni_score:.4f}",
-                    delta=f"{'BUY' if omni_score > 0.6 else 'SELL' if omni_score < 0.4 else 'HOLD'}"
+                    label="Bid/Ask",
+                    value=f"${latest.get('bid', 0):.2f} / ${latest.get('ask', 0):.2f}",
+                    delta=f"Spread: ${latest.get('spread', 0):.3f}"
                 )
             
             with col4:
                 st.metric(
                     label="Volume",
-                    value=f"{latest['volume']:,.0f}",
-                    delta=f"Latency: {latest['latency_ms']:.1f}ms"
+                    value=f"{latest.get('volume', 0):,.0f}",
+                    delta=f"{latest.get('volume_ratio', 1):.2f}x avg"
                 )
             
             with col5:
-                perf_metrics = st.session_state.realtime_streamer.get_performance_metrics()
                 st.metric(
-                    label="Stream Performance",
-                    value=f"{perf_metrics['updates_per_second']:.1f} updates/sec",
-                    delta=f"Avg: {perf_metrics['avg_latency_ms']:.1f}ms"
+                    label="Latency",
+                    value=f"{latest.get('latency_ms', 0):.1f}ms",
+                    delta="Live Stream"
                 )
             
             # Auto-refresh for real-time updates
-            time.sleep(0.1)  # 100ms refresh
+            time.sleep(0.1)
             st.rerun()
-    
-    # Sidebar - Self-Organizing Status Panel
-    with st.sidebar:
-        st.header("🔮 Self-Organizing Status")
-        
-        # Ticker Input
-        st.subheader("📈 Market Data Source")
-        ticker_input = st.text_input(
-            "Enter Ticker Symbol:",
-            value=st.session_state.ticker_symbol,
-            help="Enter a valid stock ticker symbol (e.g., AAPL, MSFT, SPY)"
-        )
-        
-        col1, col2 = st.columns(2)
-        
-        with col1:
-            if st.button("🚀 Start Real-Time Stream", disabled=st.session_state.streaming_active):
-                if ticker_input:
-                    with st.spinner(f"Initializing hyper low-latency stream for {ticker_input}..."):
-                        try:
-                            # Fetch initial data
-                            market_data = st.session_state.live_fetcher.fetch_ticker_data(
-                                ticker_input, period="1d", interval="1m"
-                            )
-                            if not market_data.empty:
-                                st.session_state.ticker_symbol = ticker_input
-                                st.session_state.market_data = market_data
-                                
-                                # Initialize real-time streamer
-                                if st.session_state.realtime_streamer:
-                                    st.session_state.realtime_streamer.stop_stream()
-                                
-                                streamer = RealTimeStream(ticker_input, update_interval=0.1)  # 100ms updates
-                                streamer.add_callback(st.session_state.real_time_updater)
-                                streamer.start_stream()
-                                
-                                st.session_state.realtime_streamer = streamer
-                                st.session_state.streaming_active = True
-                                
-                                # Start self-optimization if not already running
-                                if not st.session_state.optimization_started:
-                                    data_generator = create_market_data_generator(
-                                        st.session_state.live_fetcher, 
-                                        ticker_input
-                                    )
-                                    st.session_state.self_optimizer.start_continuous_optimization(
-                                        data_generator, 
-                                        interval=30  # Optimize every 30 seconds
-                                    )
-                                    st.session_state.optimization_started = True
-                                
-                                st.success(f"✅ Real-time streaming active for {ticker_input}")
-                            else:
-                                st.error(f"No data available for {ticker_input}")
-                        except Exception as e:
-                            st.error(f"Error starting stream: {str(e)}")
-        
-        with col2:
-            if st.button("⏹️ Stop Stream", disabled=not st.session_state.streaming_active):
-                if st.session_state.realtime_streamer:
-                    st.session_state.realtime_streamer.stop_stream()
-                    st.session_state.streaming_active = False
-                    st.success("Real-time streaming stopped")
-        
-        # Current Optimization State
-        st.subheader("🧬 System State")
-        
-        opt_summary = st.session_state.self_optimizer.get_optimization_summary()
-        current_state = opt_summary['current_state']
-        
-        # Display optimization metrics
-        col1, col2 = st.columns(2)
-        with col1:
-            st.metric("Performance Score", f"{current_state['performance_score']:.3f}")
-            st.metric("Market State", current_state['market_state'])
-        with col2:
-            st.metric("Volatility Regime", current_state['volatility_regime'])
-            st.metric("Optimization Cycles", current_state['optimization_iteration'])
-        
-        # Self-Organizing Parameters Display
-        st.subheader("🎯 Auto-Optimized Parameters")
-        
-        # Lambda weights visualization
-        lambda_df = pd.DataFrame({
-            'Domain': ["Price", "Volume", "Fund.", "Quant", "Order", "Sent.", "Liquid.", "ML", "Behav."],
-            'Weight': current_state['lambda_weights']
-        })
-        fig_lambda = px.bar(lambda_df, x='Domain', y='Weight', height=200,
-                           title="Domain Weights (λ) - Self-Optimized")
-        st.plotly_chart(fig_lambda, use_container_width=True)
-        
-        # Performance history
-        if opt_summary['performance_history']:
-            st.subheader("📊 Performance Evolution")
-            perf_data = [h['performance_score'] for h in opt_summary['performance_history']]
-            fig_perf = go.Figure(data=[go.Scatter(y=perf_data, mode='lines+markers')])
-            fig_perf.update_layout(height=200, title="Self-Optimization Performance")
-            st.plotly_chart(fig_perf, use_container_width=True)
-        
-        # System Health
-        st.subheader("💚 System Health")
-        if opt_summary['optimization_running']:
-            st.success("✅ Self-Optimization Active")
-        else:
-            st.warning("⚠️ Self-Optimization Paused")
-        
-        avg_perf = opt_summary['average_performance']
-        if avg_perf > 0.7:
-            st.success(f"🎯 Excellent Performance: {avg_perf:.3f}")
-        elif avg_perf > 0.5:
-            st.info(f"📈 Good Performance: {avg_perf:.3f}")
-        else:
-            st.warning(f"⚡ Adapting to Market: {avg_perf:.3f}")
     
     # Main dashboard tabs
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([

@@ -104,7 +104,8 @@ class SelfOrganizingOptimizer:
         
         # Volatility regime detection
         volatility = recent_returns.std() * np.sqrt(252)  # Annualized
-        volatility_percentile = (volatility - returns.std() * np.sqrt(252)) / (returns.std() * np.sqrt(252))
+        std_annual = returns.std() * np.sqrt(252)
+        volatility_percentile = (volatility - std_annual) / (std_annual + 1e-8)
         
         if volatility_percentile > 0.8:
             volatility_regime = 'high_volatility'
@@ -147,7 +148,8 @@ class SelfOrganizingOptimizer:
         
         # Risk-adjusted returns
         returns = actuals * pred_direction
-        sharpe_ratio = np.mean(returns) / (np.std(returns) + 1e-6) if np.std(returns) > 0 else 0
+        returns_std = np.std(returns)
+        sharpe_ratio = np.mean(returns) / (returns_std + 1e-8) if returns_std > 1e-8 else 0
         
         # Combined score
         performance_score = (
@@ -197,7 +199,8 @@ class SelfOrganizingOptimizer:
             predictions.append(prediction)
             
             # Actual next return
-            actual = (market_data['close'].iloc[i+1] - market_data['close'].iloc[i]) / market_data['close'].iloc[i]
+            close_i = market_data['close'].iloc[i]
+            actual = (market_data['close'].iloc[i+1] - close_i) / (close_i + 1e-8)
             actuals.append(actual)
         
         # Calculate performance
@@ -220,7 +223,8 @@ class SelfOrganizingOptimizer:
         price_volatility = returns.rolling(20).std().iloc[-1]
         
         # Volume features
-        volume_ratio = market_data['volume'].iloc[-1] / market_data['volume'].rolling(20).mean().iloc[-1]
+        volume_mean = market_data['volume'].rolling(20).mean().iloc[-1]
+        volume_ratio = market_data['volume'].iloc[-1] / (volume_mean + 1e-8)
         
         # Technical indicators
         rsi = market_data['rsi'].iloc[-1] if 'rsi' in market_data else 50

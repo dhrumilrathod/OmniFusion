@@ -7,6 +7,8 @@ This is a Streamlit-based financial dashboard implementing the OMNI (Omnidirecti
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+System Design: One-button operation for all functions - everything should start with a single click.
+Interface: Smooth, glitch-less operation with clear parameter explanations and correlations.
 
 ## System Architecture
 
