@@ -70,6 +70,13 @@ if 'real_time_updater' not in st.session_state:
         st.session_state.quantum_kernel,
         st.session_state.execution_engine
     )
+if 'optimization_results' not in st.session_state:
+    st.session_state.optimization_results = None
+if 'bilevel_optimizer' not in st.session_state:
+    st.session_state.bilevel_optimizer = BiLevelOptimizer(
+        st.session_state.omni_engine,
+        st.session_state.quantum_kernel
+    )
 
 # Global helper functions
 def safe_divide(a, b, default=0.0):
@@ -266,8 +273,7 @@ def main():
                 perf_data = [h['performance_score'] for h in opt_summary['performance_history'][-20:]]
                 fig = go.Figure(data=[go.Scatter(y=perf_data, mode='lines', line=dict(color='green', width=2))])
                 fig.update_layout(height=150, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
-                fig.update_xaxis(visible=False)
-                fig.update_yaxis(visible=False)
+                fig.update_layout(xaxis=dict(visible=False), yaxis=dict(visible=False))
                 st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("⏸️ System Ready - Click button to start")
