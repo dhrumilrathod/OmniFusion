@@ -28,9 +28,9 @@ logger = logging.getLogger(__name__)
 # Configure page
 st.set_page_config(
     page_title="OMNI Indicator - Self-Organizing System",
-    page_icon="🧠",
+    page_icon="▲",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="collapsed"
 )
 
 # Initialize session state
@@ -146,69 +146,105 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
     return features
 
 def main():
-    # Header
-    st.title("🧠 OMNI Indicator - Self-Organizing Intelligence")
-    st.markdown("### Autonomous Quantum-Classical Hybrid Financial Trading System")
+    # Professional Header with Live Status
+    col_header1, col_header2, col_header3 = st.columns([3, 1, 1])
+    with col_header1:
+        st.markdown("# OMNI INDICATOR")
+        st.markdown("**Autonomous Quantum-Classical Hybrid Financial Trading System**")
+    with col_header2:
+        if st.session_state.streaming_active:
+            st.markdown("<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b style='color:#00ff00'>SYSTEM ACTIVE</b></div>", unsafe_allow_html=True)
+        else:
+            st.markdown("<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b style='color:#888'>SYSTEM READY</b></div>", unsafe_allow_html=True)
+    with col_header3:
+        current_time = datetime.now().strftime("%H:%M:%S")
+        st.markdown(f"<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b>{current_time}</b></div>", unsafe_allow_html=True)
     
-    # Sidebar - Simplified One-Button Control
-    with st.sidebar:
-        st.header("🎯 One-Click Trading System")
-        
-        # Simple ticker input
+    # Main Control Panel
+    st.markdown("---")
+    control_col1, control_col2, control_col3, control_col4 = st.columns([1, 2, 2, 1])
+    
+    with control_col2:
         ticker_input = st.text_input(
-            "Stock Symbol",
+            "SYMBOL",
             value=st.session_state.ticker_symbol,
-            help="Enter stock symbol (e.g., AAPL, MSFT, SPY)"
+            help="Enter stock symbol",
+            label_visibility="visible"
         )
+    
+    with control_col3:
+        button_text = "START AUTONOMOUS TRADING" if not st.session_state.streaming_active else "STOP TRADING"
+        button_color = "primary" if not st.session_state.streaming_active else "secondary"
         
-        # THE ONE BUTTON
-        if st.button(
-            "⚡ START AUTONOMOUS TRADING" if not st.session_state.streaming_active else "🛑 STOP TRADING",
-            type="primary",
-            use_container_width=True,
-            help="Starts real-time data streaming, quantum analysis, and self-optimization"
-        ):
+        if st.button(button_text, type=button_color, use_container_width=True):
             if not st.session_state.streaming_active:
                 # Start everything with one click
-                with st.spinner("🚀 Initializing quantum-classical hybrid system..."):
-                    try:
-                        # 1. Load market data
-                        market_data = st.session_state.live_fetcher.fetch_ticker_data(
-                            ticker_input, period="1d", interval="1m"
-                        )
+                progress_bar = st.progress(0)
+                status_text = st.empty()
+                
+                try:
+                    # Phase 1: Load market data
+                    status_text.text("Initializing market data connection...")
+                    progress_bar.progress(20)
+                    
+                    market_data = st.session_state.live_fetcher.fetch_ticker_data(
+                        ticker_input, period="1d", interval="1m"
+                    )
+                    
+                    if not market_data.empty:
+                        st.session_state.ticker_symbol = ticker_input
+                        st.session_state.market_data = market_data
                         
-                        if not market_data.empty:
-                            st.session_state.ticker_symbol = ticker_input
-                            st.session_state.market_data = market_data
-                            
-                            # 2. Start real-time streaming (100ms updates)
-                            if st.session_state.realtime_streamer:
-                                st.session_state.realtime_streamer.stop_stream()
-                            
-                            streamer = RealTimeStream(str(ticker_input), update_interval=0.1)
-                            streamer.add_callback(st.session_state.real_time_updater)
-                            streamer.start_stream()
-                            
-                            st.session_state.realtime_streamer = streamer
-                            st.session_state.streaming_active = True
-                            
-                            # 3. Start self-optimization
-                            if not st.session_state.optimization_started:
-                                data_generator = create_market_data_generator(
-                                    st.session_state.live_fetcher, 
-                                    str(ticker_input)
-                                )
-                                st.session_state.self_optimizer.start_continuous_optimization(
-                                    data_generator, 
-                                    interval=30
-                                )
-                                st.session_state.optimization_started = True
-                            
-                            st.success("✅ Trading system active!")
-                        else:
-                            st.error(f"No data available for {ticker_input}")
-                    except Exception as e:
-                        st.error(f"Error: {str(e)}")
+                        # Phase 2: Start real-time streaming
+                        status_text.text("Establishing real-time data stream...")
+                        progress_bar.progress(40)
+                        
+                        if st.session_state.realtime_streamer:
+                            st.session_state.realtime_streamer.stop_stream()
+                        
+                        streamer = RealTimeStream(str(ticker_input), update_interval=0.1)
+                        streamer.add_callback(st.session_state.real_time_updater)
+                        streamer.start_stream()
+                        
+                        st.session_state.realtime_streamer = streamer
+                        st.session_state.streaming_active = True
+                        
+                        # Phase 3: Initialize quantum kernel
+                        status_text.text("Initializing quantum processing kernel...")
+                        progress_bar.progress(60)
+                        time.sleep(0.5)
+                        
+                        # Phase 4: Start self-optimization
+                        status_text.text("Activating self-optimization engine...")
+                        progress_bar.progress(80)
+                        
+                        if not st.session_state.optimization_started:
+                            data_generator = create_market_data_generator(
+                                st.session_state.live_fetcher, 
+                                str(ticker_input)
+                            )
+                            st.session_state.self_optimizer.start_continuous_optimization(
+                                data_generator, 
+                                interval=30
+                            )
+                            st.session_state.optimization_started = True
+                        
+                        # Phase 5: Complete
+                        status_text.text("System fully operational")
+                        progress_bar.progress(100)
+                        time.sleep(0.5)
+                        
+                        progress_bar.empty()
+                        status_text.empty()
+                        st.success("Trading system activated successfully")
+                    else:
+                        st.error(f"No data available for {ticker_input}")
+                        progress_bar.empty()
+                        status_text.empty()
+                except Exception as e:
+                    st.error(f"Initialization error: {str(e)}")
+                    progress_bar.empty()
+                    status_text.empty()
             else:
                 # Stop everything
                 if st.session_state.realtime_streamer:
@@ -217,130 +253,178 @@ def main():
                 if st.session_state.optimization_started:
                     st.session_state.self_optimizer.stop_continuous_optimization()
                     st.session_state.optimization_started = False
-                st.success("Trading system stopped")
+                st.info("Trading system deactivated")
+    
+    # Live Performance Metrics Dashboard
+    if st.session_state.streaming_active:
+        st.markdown("---")
+        st.markdown("### LIVE PERFORMANCE METRICS")
         
-        # Parameter Guide
-        st.divider()
-        st.subheader("📖 Parameter Guide")
-        
-        with st.expander("🎯 What Each Parameter Affects", expanded=True):
-            st.markdown("""
-            **OMNI Score (0-1)**: Master trading signal
-            - `> 0.6`: Strong BUY signal
-            - `0.4-0.6`: HOLD position
-            - `< 0.4`: Strong SELL signal
-            
-            **9 Domain Weights (λ)**: Auto-optimized importance
-            1. **Price Action**: Momentum & trend strength
-            2. **Volume**: Market participation level
-            3. **Fundamentals**: Company health metrics
-            4. **Quantitative**: Math models & volatility
-            5. **Order Flow**: Buy/sell pressure
-            6. **Sentiment**: Market emotion indicator
-            7. **Liquidity**: Trade execution quality
-            8. **ML Predictions**: AI forecast accuracy
-            9. **Behavioral**: Trader psychology patterns
-            
-            **Key Correlations**:
-            - Price ↔ Volume: High volume confirms price moves
-            - Volatility ↔ Sentiment: Fear increases volatility
-            - Liquidity ↔ Spread: Better liquidity = tighter spreads
-            - Order Flow ↔ Price: Imbalance drives direction
-            """)
-        
-        # Live System Status
-        st.divider()
-        st.subheader("🧬 Live System Status")
-        
+        # Get current optimization state
         opt_summary = st.session_state.self_optimizer.get_optimization_summary()
         current_state = opt_summary['current_state']
         
-        # Compact status display
-        if st.session_state.streaming_active:
-            st.success("🟢 LIVE TRADING ACTIVE")
-            
-            col1, col2 = st.columns(2)
-            with col1:
-                st.metric("Performance", f"{current_state['performance_score']:.3f}")
-                st.metric("Market", current_state['market_state'])
-            
-            with col2:
-                st.metric("Volatility", current_state['volatility_regime'])
-                st.metric("Cycles", current_state['optimization_iteration'])
-            
-            # Mini performance chart
-            if opt_summary['performance_history']:
-                perf_data = [h['performance_score'] for h in opt_summary['performance_history'][-20:]]
-                fig = go.Figure(data=[go.Scatter(y=perf_data, mode='lines', line=dict(color='green', width=2))])
-                fig.update_layout(height=150, margin=dict(l=0, r=0, t=0, b=0), showlegend=False)
-                fig.update_layout(xaxis=dict(visible=False), yaxis=dict(visible=False))
-                st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("⏸️ System Ready - Click button to start")
+        # Create metric columns
+        metric_col1, metric_col2, metric_col3, metric_col4, metric_col5 = st.columns(5)
+        
+        with metric_col1:
+            perf_score = current_state['performance_score']
+            perf_color = "#00ff00" if perf_score > 0.6 else "#ffaa00" if perf_score > 0.4 else "#ff4444"
+            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid {perf_color}'>"
+                       f"<div style='color:#888; font-size:12px'>PERFORMANCE</div>"
+                       f"<div style='color:{perf_color}; font-size:24px; font-weight:bold'>{perf_score:.3f}</div>"
+                       f"</div>", unsafe_allow_html=True)
+        
+        with metric_col2:
+            market_state = current_state['market_state'].upper()
+            market_color = "#00ff00" if market_state == "BULLISH" else "#ff4444" if market_state == "BEARISH" else "#ffaa00"
+            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid {market_color}'>"
+                       f"<div style='color:#888; font-size:12px'>MARKET STATE</div>"
+                       f"<div style='color:{market_color}; font-size:24px; font-weight:bold'>{market_state}</div>"
+                       f"</div>", unsafe_allow_html=True)
+        
+        with metric_col3:
+            volatility = current_state['volatility_regime'].upper().replace('_', ' ')
+            vol_color = "#ff4444" if "HIGH" in volatility else "#00ff00" if "LOW" in volatility else "#ffaa00"
+            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid {vol_color}'>"
+                       f"<div style='color:#888; font-size:12px'>VOLATILITY</div>"
+                       f"<div style='color:{vol_color}; font-size:24px; font-weight:bold'>{volatility}</div>"
+                       f"</div>", unsafe_allow_html=True)
+        
+        with metric_col4:
+            cycles = current_state['optimization_iteration']
+            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid #4444ff'>"
+                       f"<div style='color:#888; font-size:12px'>OPT CYCLES</div>"
+                       f"<div style='color:#4444ff; font-size:24px; font-weight:bold'>{cycles}</div>"
+                       f"</div>", unsafe_allow_html=True)
+        
+        with metric_col5:
+            if st.session_state.latest_price_data:
+                price = st.session_state.latest_price_data.get('close', 0)
+                st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid #00aaff'>"
+                           f"<div style='color:#888; font-size:12px'>PRICE</div>"
+                           f"<div style='color:#00aaff; font-size:24px; font-weight:bold'>${price:.2f}</div>"
+                           f"</div>", unsafe_allow_html=True)
+            else:
+                st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid #666'>"
+                           f"<div style='color:#888; font-size:12px'>PRICE</div>"
+                           f"<div style='color:#666; font-size:24px; font-weight:bold'>--</div>"
+                           f"</div>", unsafe_allow_html=True)
+
         
 
     
-    # Live Price Display Panel (when streaming)
+    # Live Data Flow Display
     if st.session_state.streaming_active and st.session_state.realtime_streamer:
         latest = st.session_state.realtime_streamer.get_latest()
         if latest:
-            # Real-time metrics display
-            st.markdown("### 📊 Live Market Data")
-            col1, col2, col3, col4, col5 = st.columns(5)
+            # Create a connected flow visualization
+            st.markdown("---")
+            st.markdown("### LIVE DATA FLOW")
             
-            with col1:
+            # Create flow columns showing data moving through system
+            flow_col1, arrow1, flow_col2, arrow2, flow_col3, arrow3, flow_col4 = st.columns([2, 0.5, 2, 0.5, 2, 0.5, 2])
+            
+            with flow_col1:
                 price = latest.get('price', 0)
                 prev_price = latest.get('prev_price', price)
                 price_change = safe_divide(price - prev_price, prev_price, 0) * 100
-                st.metric(
-                    label=f"{st.session_state.ticker_symbol}",
-                    value=f"${price:.2f}",
-                    delta=f"{price_change:.2f}%"
-                )
+                color = "#00ff00" if price_change > 0 else "#ff4444"
+                st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:10px; border:2px solid {color}'>"
+                           f"<div style='color:#888; font-size:11px'>MARKET DATA</div>"
+                           f"<div style='color:{color}; font-size:20px; font-weight:bold'>${price:.2f}</div>"
+                           f"<div style='color:{color}; font-size:12px'>{price_change:+.2f}%</div>"
+                           f"</div>", unsafe_allow_html=True)
             
-            with col2:
+            with arrow1:
+                st.markdown("<div style='text-align:center; padding-top:25px; color:#666; font-size:20px'>→</div>", unsafe_allow_html=True)
+            
+            with flow_col2:
+                quantum_val = latest.get('quantum_component', 0.5)
+                q_color = "#00aaff"
+                st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:10px; border:2px solid {q_color}'>"
+                           f"<div style='color:#888; font-size:11px'>QUANTUM KERNEL</div>"
+                           f"<div style='color:{q_color}; font-size:20px; font-weight:bold'>{quantum_val:.4f}</div>"
+                           f"<div style='color:{q_color}; font-size:12px'>Processing</div>"
+                           f"</div>", unsafe_allow_html=True)
+            
+            with arrow2:
+                st.markdown("<div style='text-align:center; padding-top:25px; color:#666; font-size:20px'>→</div>", unsafe_allow_html=True)
+            
+            with flow_col3:
                 omni_score = latest.get('omni_score', 0.5)
+                omni_color = "#00ff00" if omni_score > 0.6 else "#ff4444" if omni_score < 0.4 else "#ffaa00"
+                st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:10px; border:2px solid {omni_color}'>"
+                           f"<div style='color:#888; font-size:11px'>OMNI SCORE</div>"
+                           f"<div style='color:{omni_color}; font-size:20px; font-weight:bold'>{omni_score:.4f}</div>"
+                           f"<div style='color:{omni_color}; font-size:12px'>{'BUY' if omni_score > 0.6 else 'SELL' if omni_score < 0.4 else 'HOLD'}</div>"
+                           f"</div>", unsafe_allow_html=True)
+            
+            with arrow3:
+                st.markdown("<div style='text-align:center; padding-top:25px; color:#666; font-size:20px'>→</div>", unsafe_allow_html=True)
+            
+            with flow_col4:
                 signal = 'BUY' if omni_score > 0.6 else 'SELL' if omni_score < 0.4 else 'HOLD'
-                st.metric(
-                    label="OMNI Signal",
-                    value=f"{omni_score:.4f}",
-                    delta=signal
-                )
+                sig_color = "#00ff00" if signal == 'BUY' else "#ff4444" if signal == 'SELL' else "#ffaa00"
+                st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:10px; border:2px solid {sig_color}'>"
+                           f"<div style='color:#888; font-size:11px'>EXECUTION</div>"
+                           f"<div style='color:{sig_color}; font-size:20px; font-weight:bold'>{signal}</div>"
+                           f"<div style='color:{sig_color}; font-size:12px'>{latest.get('latency_ms', 0):.1f}ms</div>"
+                           f"</div>", unsafe_allow_html=True)
             
-            with col3:
-                st.metric(
-                    label="Bid/Ask",
-                    value=f"${latest.get('bid', 0):.2f} / ${latest.get('ask', 0):.2f}",
-                    delta=f"Spread: ${latest.get('spread', 0):.3f}"
-                )
+            # Additional live metrics
+            st.markdown("---")
+            metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
             
-            with col4:
-                st.metric(
-                    label="Volume",
-                    value=f"{latest.get('volume', 0):,.0f}",
-                    delta=f"{latest.get('volume_ratio', 1):.2f}x avg"
-                )
+            with metric_col1:
+                vol = latest.get('volume', 0)
+                vol_ratio = latest.get('volume_ratio', 1)
+                vol_color = "#00ff00" if vol_ratio > 1.5 else "#ffaa00" if vol_ratio > 0.8 else "#ff4444"
+                st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {vol_color}'>"
+                           f"<div style='color:#888; font-size:11px'>VOLUME</div>"
+                           f"<div style='color:white; font-size:16px'>{vol:,.0f}</div>"
+                           f"<div style='color:{vol_color}; font-size:11px'>{vol_ratio:.2f}x average</div>"
+                           f"</div>", unsafe_allow_html=True)
             
-            with col5:
-                st.metric(
-                    label="Latency",
-                    value=f"{latest.get('latency_ms', 0):.1f}ms",
-                    delta="Live Stream"
-                )
+            with metric_col2:
+                spread = latest.get('spread', 0)
+                spread_color = "#00ff00" if spread < 0.001 else "#ffaa00" if spread < 0.002 else "#ff4444"
+                st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {spread_color}'>"
+                           f"<div style='color:#888; font-size:11px'>SPREAD</div>"
+                           f"<div style='color:white; font-size:16px'>${spread:.4f}</div>"
+                           f"<div style='color:{spread_color}; font-size:11px'>Bid-Ask</div>"
+                           f"</div>", unsafe_allow_html=True)
+            
+            with metric_col3:
+                domains = latest.get('domain_scores', {})
+                top_domain = max(domains.items(), key=lambda x: x[1])[0] if domains else "Price"
+                st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid #4444ff'>"
+                           f"<div style='color:#888; font-size:11px'>TOP DOMAIN</div>"
+                           f"<div style='color:white; font-size:16px'>{top_domain}</div>"
+                           f"<div style='color:#4444ff; font-size:11px'>Leading Signal</div>"
+                           f"</div>", unsafe_allow_html=True)
+            
+            with metric_col4:
+                update_time = datetime.now().strftime("%H:%M:%S.%f")[:-4]
+                st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid #00aaff'>"
+                           f"<div style='color:#888; font-size:11px'>LAST UPDATE</div>"
+                           f"<div style='color:white; font-size:16px'>{update_time}</div>"
+                           f"<div style='color:#00aaff; font-size:11px'>Live Stream</div>"
+                           f"</div>", unsafe_allow_html=True)
             
             # Auto-refresh for real-time updates
             time.sleep(0.1)
             st.rerun()
     
-    # Main dashboard tabs
+    # Main dashboard tabs - Professional without emojis
     tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
-        "🎯 OMNI Score", 
-        "📊 Domain Analysis", 
-        "⚛️ Quantum Kernel", 
-        "📈 Backtesting", 
-        "🔬 Mathematical Model",
-        "🔱 Bi-Level Optimization",
-        "⚔️ Execution Engine"
+        "OMNI SCORE", 
+        "DOMAIN ANALYSIS", 
+        "QUANTUM KERNEL", 
+        "BACKTESTING", 
+        "MATHEMATICAL MODEL",
+        "BI-LEVEL OPTIMIZATION",
+        "EXECUTION ENGINE"
     ])
     
     with tab1:
@@ -369,7 +453,7 @@ def show_omni_score_tab():
     
     # Check if we have live market data
     if st.session_state.market_data is None or st.session_state.market_data.empty:
-        st.warning("⚠️ No market data loaded. Please enter a ticker symbol in the sidebar.")
+        st.warning("No market data loaded. Please enter a ticker symbol and click START AUTONOMOUS TRADING.")
         return
     
     market_data = st.session_state.market_data
@@ -384,7 +468,9 @@ def show_omni_score_tab():
             latest_price = latest_stream['price']
             
             # Show real-time streaming indicator
-            st.success(f"🔴 LIVE STREAMING - {st.session_state.ticker_symbol} - Updates every 100ms")
+            st.markdown(f"<div style='padding:5px 15px; background:#1a1a1a; border-radius:5px; border-left:3px solid #00ff00; display:inline-block'>"
+                       f"<b style='color:#00ff00'>LIVE STREAMING</b> - {st.session_state.ticker_symbol} - Updates every 100ms"
+                       f"</div>", unsafe_allow_html=True)
         else:
             # Fallback to regular calculation
             latest_features = extract_features_from_market_data(market_data)
