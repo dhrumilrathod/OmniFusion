@@ -20,6 +20,9 @@ from execution_engine import ExecutionEngine, MarketConditions, RiskParameters, 
 from self_optimizer import SelfOrganizingOptimizer
 from live_data_fetcher import LiveDataFetcher, create_market_data_generator
 from realtime_stream import RealTimeStream, MultiTickerStream, create_hyper_low_latency_updater
+from advanced_analytics import AdvancedAnalytics
+from predictive_engine import PredictiveEngine
+from neural_predictor import NeuralPredictor
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -72,6 +75,12 @@ if 'real_time_updater' not in st.session_state:
     )
 if 'optimization_results' not in st.session_state:
     st.session_state.optimization_results = None
+if 'advanced_analytics' not in st.session_state:
+    st.session_state.advanced_analytics = AdvancedAnalytics()
+if 'predictive_engine' not in st.session_state:
+    st.session_state.predictive_engine = PredictiveEngine()
+if 'neural_predictor' not in st.session_state:
+    st.session_state.neural_predictor = NeuralPredictor()
 if 'bilevel_optimizer' not in st.session_state:
     st.session_state.bilevel_optimizer = BiLevelOptimizer(
         st.session_state.omni_engine,
@@ -372,6 +381,62 @@ def main():
                            f"<div style='color:{sig_color}; font-size:12px'>{latest.get('latency_ms', 0):.1f}ms</div>"
                            f"</div>", unsafe_allow_html=True)
             
+            # Advanced Analytics Integration
+            if st.session_state.market_data is not None:
+                analytics = st.session_state.advanced_analytics.calculate_market_intelligence(st.session_state.market_data)
+                
+                # Risk Assessment Panel
+                st.markdown("---")
+                st.markdown("### ADVANCED RISK ASSESSMENT")
+                
+                risk_col1, risk_col2, risk_col3, risk_col4, risk_col5 = st.columns(5)
+                
+                risk_metrics = analytics.get('risk_assessment', {})
+                with risk_col1:
+                    var_95 = risk_metrics.get('var_95', 0)
+                    var_color = "#00ff00" if var_95 > -2 else "#ffaa00" if var_95 > -5 else "#ff4444"
+                    st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {var_color}'>"
+                               f"<div style='color:#888; font-size:11px'>VALUE AT RISK</div>"
+                               f"<div style='color:white; font-size:16px'>{var_95:.2f}%</div>"
+                               f"<div style='color:{var_color}; font-size:11px'>95% Confidence</div>"
+                               f"</div>", unsafe_allow_html=True)
+                
+                with risk_col2:
+                    sharpe = risk_metrics.get('sharpe_ratio', 0)
+                    sharpe_color = "#00ff00" if sharpe > 1 else "#ffaa00" if sharpe > 0 else "#ff4444"
+                    st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {sharpe_color}'>"
+                               f"<div style='color:#888; font-size:11px'>SHARPE RATIO</div>"
+                               f"<div style='color:white; font-size:16px'>{sharpe:.2f}</div>"
+                               f"<div style='color:{sharpe_color}; font-size:11px'>Risk-Adjusted</div>"
+                               f"</div>", unsafe_allow_html=True)
+                
+                with risk_col3:
+                    max_dd = risk_metrics.get('max_drawdown', 0)
+                    dd_color = "#00ff00" if max_dd > -5 else "#ffaa00" if max_dd > -10 else "#ff4444"
+                    st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {dd_color}'>"
+                               f"<div style='color:#888; font-size:11px'>MAX DRAWDOWN</div>"
+                               f"<div style='color:white; font-size:16px'>{max_dd:.2f}%</div>"
+                               f"<div style='color:{dd_color}; font-size:11px'>Historical</div>"
+                               f"</div>", unsafe_allow_html=True)
+                
+                with risk_col4:
+                    vol_regime = analytics.get('volatility_regime', {}).get('volatility_regime', 'normal')
+                    vol_color = "#ff4444" if vol_regime == 'high' else "#00ff00" if vol_regime == 'low' else "#ffaa00"
+                    st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {vol_color}'>"
+                               f"<div style='color:#888; font-size:11px'>VOL REGIME</div>"
+                               f"<div style='color:white; font-size:16px'>{vol_regime.upper()}</div>"
+                               f"<div style='color:{vol_color}; font-size:11px'>Current</div>"
+                               f"</div>", unsafe_allow_html=True)
+                
+                with risk_col5:
+                    confidence = analytics.get('confidence_score', 0)
+                    conf_color = "#00ff00" if confidence > 80 else "#ffaa00" if confidence > 60 else "#ff4444"
+                    st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-radius:5px; border-left:3px solid {conf_color}'>"
+                               f"<div style='color:#888; font-size:11px'>CONFIDENCE</div>"
+                               f"<div style='color:white; font-size:16px'>{confidence:.0f}%</div>"
+                               f"<div style='color:{conf_color}; font-size:11px'>Analysis</div>"
+                               f"</div>", unsafe_allow_html=True)
+            
             # Additional live metrics
             st.markdown("---")
             metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
@@ -417,10 +482,11 @@ def main():
             st.rerun()
     
     # Main dashboard tabs - Professional without emojis
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
         "OMNI SCORE", 
         "DOMAIN ANALYSIS", 
         "QUANTUM KERNEL", 
+        "RISK INTELLIGENCE",
         "BACKTESTING", 
         "MATHEMATICAL MODEL",
         "BI-LEVEL OPTIMIZATION",
@@ -437,15 +503,18 @@ def main():
         show_quantum_kernel_tab()
     
     with tab4:
-        show_backtesting_tab()
+        show_risk_intelligence_tab()
     
     with tab5:
-        show_mathematical_model_tab()
+        show_backtesting_tab()
     
     with tab6:
-        show_bilevel_optimization_tab()
+        show_mathematical_model_tab()
     
     with tab7:
+        show_bilevel_optimization_tab()
+    
+    with tab8:
         show_execution_engine_tab()
 
 def show_omni_score_tab():
@@ -1378,12 +1447,281 @@ def show_execution_engine_tab():
         st.info("No trades executed yet. Generate a trade command to see statistics.")
     
     # Reset execution history
-    if st.button("🔄 Reset Execution History"):
+    if st.button("Reset Execution History"):
         st.session_state.execution_engine.reset_history()
         st.success("Execution history reset!")
     
+def show_risk_intelligence_tab():
+    """Advanced Risk Intelligence and Market Analytics Dashboard"""
+    
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("No market data loaded. Please start autonomous trading to see risk intelligence.")
+        return
+    
+    # Calculate comprehensive analytics
+    analytics = st.session_state.advanced_analytics.calculate_market_intelligence(st.session_state.market_data)
+    
+    # Get OMNI scores for prediction
+    omni_scores = []
+    if st.session_state.streaming_active and st.session_state.realtime_streamer:
+        # Use recent OMNI scores from streaming
+        for i in range(min(50, len(st.session_state.market_data))):
+            features = extract_features_from_market_data(st.session_state.market_data.iloc[-(i+1):])
+            score = st.session_state.omni_engine.calculate_omni_score(features)
+            omni_scores.append(score)
+        omni_scores.reverse()
+    
+    # Get predictions
+    predictions = st.session_state.predictive_engine.create_advanced_predictions(
+        st.session_state.market_data, omni_scores
+    )
+    
+    # Risk Intelligence Header
+    st.markdown("## COMPREHENSIVE RISK INTELLIGENCE")
+    
+    # Overall Risk Assessment
+    risk_metrics = analytics.get('risk_assessment', {})
+    overall_risk_score = risk_metrics.get('risk_score', 50)
+    risk_level = "LOW" if overall_risk_score > 70 else "HIGH" if overall_risk_score < 30 else "MODERATE"
+    risk_color = "#00ff00" if risk_level == "LOW" else "#ff4444" if risk_level == "HIGH" else "#ffaa00"
+    
+    st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:2px solid {risk_color}; margin-bottom:20px'>"
+               f"<div style='color:#888; font-size:14px'>OVERALL RISK LEVEL</div>"
+               f"<div style='color:{risk_color}; font-size:32px; font-weight:bold'>{risk_level}</div>"
+               f"<div style='color:{risk_color}; font-size:16px'>Risk Score: {overall_risk_score:.0f}/100</div>"
+               f"</div>", unsafe_allow_html=True)
+    
+    # Risk Metrics Dashboard
+    col1, col2, col3, col4, col5 = st.columns(5)
+    
+    with col1:
+        var_95 = risk_metrics.get('var_95', 0)
+        st.markdown("**Value at Risk (95%)**")
+        st.markdown(f"<div style='font-size:24px; font-weight:bold; color:{'#ff4444' if var_95 < -5 else '#ffaa00' if var_95 < -2 else '#00ff00'}'>{var_95:.2f}%</div>", unsafe_allow_html=True)
+        st.markdown("Daily potential loss")
+    
+    with col2:
+        cvar_95 = risk_metrics.get('cvar_95', 0)
+        st.markdown("**Conditional VaR**")
+        st.markdown(f"<div style='font-size:24px; font-weight:bold; color:{'#ff4444' if cvar_95 < -8 else '#ffaa00' if cvar_95 < -4 else '#00ff00'}'>{cvar_95:.2f}%</div>", unsafe_allow_html=True)
+        st.markdown("Expected loss in worst 5%")
+    
+    with col3:
+        max_dd = risk_metrics.get('max_drawdown', 0)
+        st.markdown("**Maximum Drawdown**")
+        st.markdown(f"<div style='font-size:24px; font-weight:bold; color:{'#ff4444' if max_dd < -15 else '#ffaa00' if max_dd < -8 else '#00ff00'}'>{max_dd:.2f}%</div>", unsafe_allow_html=True)
+        st.markdown("Historical peak-to-trough")
+    
+    with col4:
+        sharpe = risk_metrics.get('sharpe_ratio', 0)
+        st.markdown("**Sharpe Ratio**")
+        st.markdown(f"<div style='font-size:24px; font-weight:bold; color:{'#00ff00' if sharpe > 1.5 else '#ffaa00' if sharpe > 0.5 else '#ff4444'}'>{sharpe:.2f}</div>", unsafe_allow_html=True)
+        st.markdown("Risk-adjusted returns")
+    
+    with col5:
+        downside_dev = risk_metrics.get('downside_deviation', 0)
+        st.markdown("**Downside Deviation**")
+        st.markdown(f"<div style='font-size:24px; font-weight:bold; color:{'#00ff00' if downside_dev < 15 else '#ffaa00' if downside_dev < 25 else '#ff4444'}'>{downside_dev:.1f}%</div>", unsafe_allow_html=True)
+        st.markdown("Annualized downside vol")
+    
+    st.markdown("---")
+    
+    # Market Intelligence Grid
+    col_left, col_right = st.columns(2)
+    
+    with col_left:
+        st.markdown("### MARKET DYNAMICS")
+        
+        price_dynamics = analytics.get('price_dynamics', {})
+        
+        # Price momentum and trend
+        momentum = price_dynamics.get('momentum_strength', 0)
+        trend_strength = price_dynamics.get('trend_strength', 0)
+        
+        st.markdown("**Price Momentum Analysis**")
+        momentum_color = "#00ff00" if momentum > 2 else "#ff4444" if momentum < -2 else "#ffaa00"
+        st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-left:3px solid {momentum_color}'>"
+                   f"Momentum Strength: <b style='color:{momentum_color}'>{momentum:.2f}%</b><br>"
+                   f"Trend R²: <b>{trend_strength:.3f}</b><br>"
+                   f"Price Efficiency: <b>{price_dynamics.get('price_efficiency', 0):.3f}</b>"
+                   f"</div>", unsafe_allow_html=True)
+        
+        # Volatility regime
+        vol_regime = analytics.get('volatility_regime', {})
+        current_vol = vol_regime.get('current_volatility', 0)
+        vol_clustering = vol_regime.get('volatility_clustering', 0)
+        
+        st.markdown("**Volatility Intelligence**")
+        vol_color = "#ff4444" if current_vol > 0.3 else "#00ff00" if current_vol < 0.15 else "#ffaa00"
+        st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-left:3px solid {vol_color}'>"
+                   f"Current Vol: <b style='color:{vol_color}'>{current_vol*100:.1f}%</b><br>"
+                   f"Clustering: <b>{vol_clustering:.3f}</b><br>"
+                   f"Regime: <b>{vol_regime.get('volatility_regime', 'normal').upper()}</b>"
+                   f"</div>", unsafe_allow_html=True)
+    
+    with col_right:
+        st.markdown("### PREDICTIVE INTELLIGENCE")
+        
+        confidence_metrics = predictions.get('confidence_metrics', {})
+        overall_confidence = confidence_metrics.get('overall_confidence', 0)
+        
+        st.markdown("**Prediction Confidence**")
+        conf_color = "#00ff00" if overall_confidence > 80 else "#ffaa00" if overall_confidence > 60 else "#ff4444"
+        st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-left:3px solid {conf_color}'>"
+                   f"Overall: <b style='color:{conf_color}'>{overall_confidence:.0f}%</b><br>"
+                   f"Data Quality: <b>{confidence_metrics.get('data_quality', 0):.0f}%</b><br>"
+                   f"Model Agreement: <b>{confidence_metrics.get('model_agreement', 0):.0f}%</b>"
+                   f"</div>", unsafe_allow_html=True)
+        
+        # Price predictions
+        price_pred = predictions.get('price_predictions', {})
+        if isinstance(price_pred, dict):
+            direction = price_pred.get('direction', 0.5)
+            price_change = price_pred.get('price', 0)
+        else:
+            direction = 0.5
+            price_change = 0
+        
+        st.markdown("**Next Period Forecast**")
+        dir_color = "#00ff00" if direction > 0.6 else "#ff4444" if direction < 0.4 else "#ffaa00"
+        dir_text = "BULLISH" if direction > 0.6 else "BEARISH" if direction < 0.4 else "NEUTRAL"
+        st.markdown(f"<div style='padding:10px; background:#1a1a1a; border-left:3px solid {dir_color}'>"
+                   f"Direction: <b style='color:{dir_color}'>{dir_text}</b><br>"
+                   f"Probability: <b>{direction*100:.0f}%</b><br>"
+                   f"Expected Move: <b>{price_change*100:.2f}%</b>"
+                   f"</div>", unsafe_allow_html=True)
+    
+    st.markdown("---")
+    
+    # Advanced Risk Visualization
+    col_chart1, col_chart2 = st.columns(2)
+    
+    with col_chart1:
+        st.markdown("### RISK DISTRIBUTION")
+        
+        # Create risk distribution chart
+        returns = st.session_state.market_data['close'].pct_change().dropna()
+        if len(returns) > 20:
+            fig = go.Figure()
+            
+            # Histogram of returns
+            fig.add_trace(go.Histogram(
+                x=returns * 100,
+                nbinsx=30,
+                name="Return Distribution",
+                opacity=0.7,
+                marker_color='#1f77b4'
+            ))
+            
+            # VaR lines
+            fig.add_vline(x=var_95, line_dash="dash", line_color="red", 
+                         annotation_text=f"VaR 95%: {var_95:.2f}%")
+            fig.add_vline(x=cvar_95, line_dash="dash", line_color="darkred", 
+                         annotation_text=f"CVaR: {cvar_95:.2f}%")
+            
+            fig.update_layout(
+                title="Daily Return Distribution with Risk Metrics",
+                xaxis_title="Daily Returns (%)",
+                yaxis_title="Frequency",
+                height=300,
+                showlegend=False
+            )
+            st.plotly_chart(fig, use_container_width=True)
+    
+    with col_chart2:
+        st.markdown("### VOLATILITY SURFACE")
+        
+        # Create volatility surface visualization
+        if len(st.session_state.market_data) > 50:
+            rolling_vols = []
+            windows = [5, 10, 20, 30, 40, 50]
+            
+            for window in windows:
+                vol = st.session_state.market_data['close'].pct_change().rolling(window).std() * np.sqrt(252)
+                rolling_vols.append(vol.iloc[-1] * 100 if not vol.empty else 0)
+            
+            fig = go.Figure()
+            fig.add_trace(go.Scatter(
+                x=windows,
+                y=rolling_vols,
+                mode='lines+markers',
+                name='Volatility Surface',
+                line=dict(color='#ff7f0e', width=3),
+                marker=dict(size=8)
+            ))
+            
+            fig.update_layout(
+                title="Volatility Term Structure",
+                xaxis_title="Window (Days)",
+                yaxis_title="Annualized Volatility (%)",
+                height=300,
+                showlegend=False
+            )
+            st.plotly_chart(fig, use_container_width=True)
+    
+    # Risk Regime Analysis
+    st.markdown("---")
+    st.markdown("### MARKET REGIME ANALYSIS")
+    
+    regime_info = analytics.get('market_regime', {})
+    regime = regime_info.get('regime', 'unknown')
+    regime_confidence = regime_info.get('confidence', 0)
+    
+    regime_col1, regime_col2, regime_col3 = st.columns(3)
+    
+    with regime_col1:
+        regime_color = "#00ff00" if regime == "favorable" else "#ff4444" if regime == "unfavorable" else "#ffaa00"
+        st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:8px; border:1px solid {regime_color}'>"
+                   f"<div style='color:#888; font-size:12px'>CURRENT REGIME</div>"
+                   f"<div style='color:{regime_color}; font-size:20px; font-weight:bold'>{regime.upper()}</div>"
+                   f"<div style='color:{regime_color}; font-size:12px'>Confidence: {regime_confidence:.0f}%</div>"
+                   f"</div>", unsafe_allow_html=True)
+    
+    with regime_col2:
+        trend_dir = regime_info.get('trend_direction', 'neutral')
+        trend_color = "#00ff00" if trend_dir == "bullish" else "#ff4444" if trend_dir == "bearish" else "#ffaa00"
+        st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:8px; border:1px solid {trend_color}'>"
+                   f"<div style='color:#888; font-size:12px'>TREND DIRECTION</div>"
+                   f"<div style='color:{trend_color}; font-size:20px; font-weight:bold'>{trend_dir.upper()}</div>"
+                   f"<div style='color:{trend_color}; font-size:12px'>Strength: {regime_info.get('trend_strength', 0)*100:.0f}%</div>"
+                   f"</div>", unsafe_allow_html=True)
+    
+    with regime_col3:
+        vol_regime_name = regime_info.get('volatility_regime', 'normal_vol')
+        vol_regime_color = "#ff4444" if "high" in vol_regime_name else "#00ff00" if "low" in vol_regime_name else "#ffaa00"
+        st.markdown(f"<div style='text-align:center; padding:15px; background:#1a1a1a; border-radius:8px; border:1px solid {vol_regime_color}'>"
+                   f"<div style='color:#888; font-size:12px'>VOLATILITY REGIME</div>"
+                   f"<div style='color:{vol_regime_color}; font-size:20px; font-weight:bold'>{vol_regime_name.replace('_', ' ').upper()}</div>"
+                   f"<div style='color:{vol_regime_color}; font-size:12px'>Market Condition</div>"
+                   f"</div>", unsafe_allow_html=True)
+    
+    # Risk Management Recommendations
+    st.markdown("---")
+    st.markdown("### RISK MANAGEMENT RECOMMENDATIONS")
+    
+    recommendations = []
+    
+    if var_95 < -5:
+        recommendations.append("🔴 **HIGH RISK**: Reduce position sizes by 50%")
+    elif var_95 < -2:
+        recommendations.append("🟡 **MODERATE RISK**: Consider position size reduction")
+    else:
+        recommendations.append("🟢 **LOW RISK**: Normal position sizing acceptable")
+    
+    if current_vol > 0.3:
+        recommendations.append("⚠️ **HIGH VOLATILITY**: Widen stop losses, reduce leverage")
+    
+    if regime == "unfavorable":
+        recommendations.append("📉 **UNFAVORABLE REGIME**: Consider defensive positioning")
+    
+    if overall_confidence < 60:
+        recommendations.append("❓ **LOW CONFIDENCE**: Reduce trading frequency")
+    
+    for rec in recommendations:
+        st.markdown(rec)
+    
     # Execution framework explanation
-    with st.expander("📚 Execution Framework Details"):
+    with st.expander("Execution Framework Details"):
         st.markdown("""
         ### Complete Execution-Aware Framework
         
