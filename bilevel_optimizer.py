@@ -305,7 +305,7 @@ class BiLevelOptimizer:
             x0=theta_init,
             args=(X_train, y_train, fixed_lambda),
             method='BFGS',
-            jac=lambda x: self.inner_gradient(x, X_train, y_train, fixed_lambda),
+            jac=self.inner_gradient,
             options={'maxiter': self.config['inner_max_iter']}
         )
         

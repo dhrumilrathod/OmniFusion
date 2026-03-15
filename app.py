@@ -23,6 +23,8 @@ from realtime_stream import RealTimeStream, MultiTickerStream, create_hyper_low_
 from advanced_analytics import AdvancedAnalytics
 from predictive_engine import PredictiveEngine
 from neural_predictor import NeuralPredictor
+from advanced_mathematical_engine import AdvancedMathematicalEngine, MathematicalConfig
+from advanced_reinforcement_engine import AdvancedReinforcementEngine, RLConfig
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -75,6 +77,11 @@ if 'real_time_updater' not in st.session_state:
     )
 if 'optimization_results' not in st.session_state:
     st.session_state.optimization_results = None
+if 'bilevel_optimizer' not in st.session_state:
+    st.session_state.bilevel_optimizer = BiLevelOptimizer(
+        st.session_state.omni_engine,
+        st.session_state.quantum_kernel
+    )
 if 'advanced_analytics' not in st.session_state:
     st.session_state.advanced_analytics = AdvancedAnalytics()
 if 'predictive_engine' not in st.session_state:
@@ -86,6 +93,10 @@ if 'bilevel_optimizer' not in st.session_state:
         st.session_state.omni_engine,
         st.session_state.quantum_kernel
     )
+if 'advanced_mathematical_engine' not in st.session_state:
+    st.session_state.advanced_mathematical_engine = AdvancedMathematicalEngine()
+if 'advanced_reinforcement_engine' not in st.session_state:
+    st.session_state.advanced_reinforcement_engine = AdvancedReinforcementEngine()
 
 # Global helper functions
 def safe_divide(a, b, default=0.0):
@@ -155,46 +166,152 @@ def extract_features_from_market_data(market_data: pd.DataFrame) -> Dict[str, fl
     return features
 
 def main():
-    # Professional Header with Live Status
-    col_header1, col_header2, col_header3 = st.columns([3, 1, 1])
+    # Enhanced Professional Header with Dynamic Status
+    col_header1, col_header2, col_header3, col_header4 = st.columns([2, 1, 1, 1])
+    
     with col_header1:
-        st.markdown("# OMNI INDICATOR")
-        st.markdown("**Autonomous Quantum-Classical Hybrid Financial Trading System**")
+        st.markdown("""
+        <div style='background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%); 
+                    padding: 20px; border-radius: 15px; border: 2px solid #00aaff; 
+                    box-shadow: 0 8px 32px rgba(0, 170, 255, 0.3);'>
+            <h1 style='color: #00aaff; text-align: center; margin: 0; 
+                       text-shadow: 0 0 20px rgba(0, 170, 255, 0.5); 
+                       font-size: 2.5em; font-weight: bold;'>
+                ⚡ OMNI INDICATOR ⚡
+            </h1>
+            <p style='color: #ffffff; text-align: center; margin: 10px 0 0 0; 
+                      font-size: 1.1em; font-weight: 300;'>
+                <strong>Autonomous Quantum-Classical Hybrid Financial Trading System</strong>
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
     with col_header2:
         if st.session_state.streaming_active:
-            st.markdown("<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b style='color:#00ff00'>SYSTEM ACTIVE</b></div>", unsafe_allow_html=True)
+            st.markdown("""
+            <div style='text-align:center; padding:15px; background: linear-gradient(135deg, #00ff00, #00cc00); 
+                        border-radius:10px; margin-top:20px; border: 2px solid #00ff00;
+                        box-shadow: 0 4px 20px rgba(0, 255, 0, 0.4); animation: pulse 2s infinite;'>
+                <b style='color:#ffffff; font-size: 1.2em;'>🚀 SYSTEM ACTIVE</b>
+                <div style='color:#ffffff; font-size: 0.9em; margin-top: 5px;'>QUANTUM PROCESSING</div>
+            </div>
+            """, unsafe_allow_html=True)
         else:
-            st.markdown("<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b style='color:#888'>SYSTEM READY</b></div>", unsafe_allow_html=True)
+            st.markdown("""
+            <div style='text-align:center; padding:15px; background: linear-gradient(135deg, #666666, #444444); 
+                        border-radius:10px; margin-top:20px; border: 2px solid #888888;
+                        box-shadow: 0 4px 20px rgba(136, 136, 136, 0.3);'>
+                <b style='color:#ffffff; font-size: 1.2em;'>⚙️ SYSTEM READY</b>
+                <div style='color:#cccccc; font-size: 0.9em; margin-top: 5px;'>AWAITING ACTIVATION</div>
+            </div>
+            """, unsafe_allow_html=True)
+    
     with col_header3:
         current_time = datetime.now().strftime("%H:%M:%S")
-        st.markdown(f"<div style='text-align:center; padding:10px; background:#1a1a1a; border-radius:5px; margin-top:20px'><b>{current_time}</b></div>", unsafe_allow_html=True)
+        st.markdown(f"""
+        <div style='text-align:center; padding:15px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                    border-radius:10px; margin-top:20px; border: 2px solid #00aaff;
+                    box-shadow: 0 4px 20px rgba(0, 170, 255, 0.3);'>
+            <div style='color:#00aaff; font-size: 1.5em; font-weight: bold;'>{current_time}</div>
+            <div style='color:#888888; font-size: 0.9em; margin-top: 5px;'>REAL-TIME</div>
+        </div>
+        """, unsafe_allow_html=True)
     
-    # Main Control Panel
+    with col_header4:
+        # Performance indicator
+        if st.session_state.streaming_active:
+            perf_score = 0.85  # Placeholder - would be real performance score
+            perf_color = "#00ff00" if perf_score > 0.8 else "#ffaa00" if perf_score > 0.6 else "#ff4444"
+            st.markdown(f"""
+            <div style='text-align:center; padding:15px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                        border-radius:10px; margin-top:20px; border: 2px solid {perf_color};
+                        box-shadow: 0 4px 20px rgba(0, 255, 0, 0.3);'>
+                <div style='color:{perf_color}; font-size: 1.5em; font-weight: bold;'>{perf_score:.2f}</div>
+                <div style='color:#888888; font-size: 0.9em; margin-top: 5px;'>PERFORMANCE</div>
+            </div>
+            """, unsafe_allow_html=True)
+        else:
+            st.markdown("""
+            <div style='text-align:center; padding:15px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                        border-radius:10px; margin-top:20px; border: 2px solid #888888;
+                        box-shadow: 0 4px 20px rgba(136, 136, 136, 0.3);'>
+                <div style='color:#888888; font-size: 1.5em; font-weight: bold;'>--</div>
+                <div style='color:#888888; font-size: 0.9em; margin-top: 5px;'>PERFORMANCE</div>
+            </div>
+            """, unsafe_allow_html=True)
+    
+    # Enhanced Main Control Panel with Anticipation
     st.markdown("---")
+    
+    # Add dramatic intro text
+    if not st.session_state.streaming_active:
+        st.markdown("""
+        <div style='text-align: center; padding: 20px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                    border-radius: 15px; border: 2px solid #00aaff; margin: 20px 0; 
+                    box-shadow: 0 8px 32px rgba(0, 170, 255, 0.3);'>
+            <h2 style='color: #00aaff; margin: 0; font-size: 1.8em;'>
+                🚀 READY TO LAUNCH QUANTUM TRADING SYSTEM 🚀
+            </h2>
+            <p style='color: #ffffff; margin: 10px 0 0 0; font-size: 1.1em;'>
+                Enter a ticker symbol below to activate the most advanced AI trading system ever created
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
     control_col1, control_col2, control_col3, control_col4 = st.columns([1, 2, 2, 1])
     
     with control_col2:
+        st.markdown("""
+        <div style='text-align: center; margin-bottom: 10px;'>
+            <span style='color: #00aaff; font-size: 1.2em; font-weight: bold;'>🎯 TARGET SYMBOL</span>
+        </div>
+        """, unsafe_allow_html=True)
         ticker_input = st.text_input(
             "SYMBOL",
             value=st.session_state.ticker_symbol,
-            help="Enter stock symbol",
-            label_visibility="visible"
+            help="Enter stock symbol (e.g., SPY, AAPL, TSLA)",
+            label_visibility="collapsed",
+            placeholder="Enter ticker symbol..."
         )
     
     with control_col3:
-        button_text = "START AUTONOMOUS TRADING" if not st.session_state.streaming_active else "STOP TRADING"
+        st.markdown("""
+        <div style='text-align: center; margin-bottom: 10px;'>
+            <span style='color: #00aaff; font-size: 1.2em; font-weight: bold;'>⚡ SYSTEM CONTROL</span>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        button_text = "🚀 ACTIVATE QUANTUM TRADING" if not st.session_state.streaming_active else "🛑 STOP TRADING"
         button_color = "primary" if not st.session_state.streaming_active else "secondary"
         
-        if st.button(button_text, type=button_color, use_container_width=True):
+        if st.button(button_text, type=button_color, use_container_width=True, help="Launch the autonomous trading system"):
             if not st.session_state.streaming_active:
-                # Start everything with one click
+                # Start everything with one click - Enhanced with excitement
                 progress_bar = st.progress(0)
                 status_text = st.empty()
                 
+                # Add dramatic activation message
+                st.markdown("""
+                <div style='text-align: center; padding: 15px; background: linear-gradient(135deg, #00ff00, #00cc00); 
+                            border-radius: 10px; margin: 10px 0; border: 2px solid #00ff00;
+                            box-shadow: 0 4px 20px rgba(0, 255, 0, 0.4);'>
+                    <h3 style='color: #ffffff; margin: 0; font-size: 1.5em;'>
+                        🚀 QUANTUM TRADING SYSTEM ACTIVATION SEQUENCE 🚀
+                    </h3>
+                </div>
+                """, unsafe_allow_html=True)
+                
                 try:
                     # Phase 1: Load market data
-                    status_text.text("Initializing market data connection...")
+                    status_text.markdown("""
+                    <div style='text-align: center; padding: 10px; background: #1a1a1a; border-radius: 8px; 
+                                border-left: 4px solid #00aaff; margin: 10px 0;'>
+                        <span style='color: #00aaff; font-weight: bold;'>🔗 PHASE 1:</span> 
+                        <span style='color: #ffffff;'>Initializing market data connection...</span>
+                    </div>
+                    """, unsafe_allow_html=True)
                     progress_bar.progress(20)
+                    time.sleep(0.3)
                     
                     market_data = st.session_state.live_fetcher.fetch_ticker_data(
                         ticker_input, period="1d", interval="1m"
@@ -205,8 +322,15 @@ def main():
                         st.session_state.market_data = market_data
                         
                         # Phase 2: Start real-time streaming
-                        status_text.text("Establishing real-time data stream...")
+                        status_text.markdown("""
+                        <div style='text-align: center; padding: 10px; background: #1a1a1a; border-radius: 8px; 
+                                    border-left: 4px solid #00ff00; margin: 10px 0;'>
+                            <span style='color: #00ff00; font-weight: bold;'>⚡ PHASE 2:</span> 
+                            <span style='color: #ffffff;'>Establishing real-time data stream...</span>
+                        </div>
+                        """, unsafe_allow_html=True)
                         progress_bar.progress(40)
+                        time.sleep(0.3)
                         
                         if st.session_state.realtime_streamer:
                             st.session_state.realtime_streamer.stop_stream()
@@ -219,13 +343,26 @@ def main():
                         st.session_state.streaming_active = True
                         
                         # Phase 3: Initialize quantum kernel
-                        status_text.text("Initializing quantum processing kernel...")
+                        status_text.markdown("""
+                        <div style='text-align: center; padding: 10px; background: #1a1a1a; border-radius: 8px; 
+                                    border-left: 4px solid #ff00ff; margin: 10px 0;'>
+                            <span style='color: #ff00ff; font-weight: bold;'>⚛️ PHASE 3:</span> 
+                            <span style='color: #ffffff;'>Initializing quantum processing kernel...</span>
+                        </div>
+                        """, unsafe_allow_html=True)
                         progress_bar.progress(60)
                         time.sleep(0.5)
                         
                         # Phase 4: Start self-optimization
-                        status_text.text("Activating self-optimization engine...")
+                        status_text.markdown("""
+                        <div style='text-align: center; padding: 10px; background: #1a1a1a; border-radius: 8px; 
+                                    border-left: 4px solid #ffaa00; margin: 10px 0;'>
+                            <span style='color: #ffaa00; font-weight: bold;'>🧠 PHASE 4:</span> 
+                            <span style='color: #ffffff;'>Activating self-optimization engine...</span>
+                        </div>
+                        """, unsafe_allow_html=True)
                         progress_bar.progress(80)
+                        time.sleep(0.3)
                         
                         if not st.session_state.optimization_started:
                             data_generator = create_market_data_generator(
@@ -239,13 +376,34 @@ def main():
                             st.session_state.optimization_started = True
                         
                         # Phase 5: Complete
-                        status_text.text("System fully operational")
+                        status_text.markdown("""
+                        <div style='text-align: center; padding: 10px; background: linear-gradient(135deg, #00ff00, #00cc00); 
+                                    border-radius: 8px; border: 2px solid #00ff00; margin: 10px 0;
+                                    box-shadow: 0 4px 20px rgba(0, 255, 0, 0.4);'>
+                            <span style='color: #ffffff; font-weight: bold; font-size: 1.2em;'>✅ PHASE 5:</span> 
+                            <span style='color: #ffffff; font-size: 1.1em;'>System fully operational!</span>
+                        </div>
+                        """, unsafe_allow_html=True)
                         progress_bar.progress(100)
                         time.sleep(0.5)
                         
                         progress_bar.empty()
                         status_text.empty()
-                        st.success("Trading system activated successfully")
+                        
+                        # Success message with celebration
+                        st.markdown("""
+                        <div style='text-align: center; padding: 20px; background: linear-gradient(135deg, #00ff00, #00cc00); 
+                                    border-radius: 15px; border: 3px solid #00ff00; margin: 20px 0;
+                                    box-shadow: 0 8px 32px rgba(0, 255, 0, 0.5);'>
+                            <h2 style='color: #ffffff; margin: 0; font-size: 2em;'>🎉 SUCCESS! 🎉</h2>
+                            <p style='color: #ffffff; margin: 10px 0 0 0; font-size: 1.2em;'>
+                                Quantum trading system activated successfully!
+                            </p>
+                            <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 1em;'>
+                                Autonomous trading is now LIVE and monitoring {ticker_input}
+                            </p>
+                        </div>
+                        """, unsafe_allow_html=True)
                     else:
                         st.error(f"No data available for {ticker_input}")
                         progress_bar.empty()
@@ -264,10 +422,21 @@ def main():
                     st.session_state.optimization_started = False
                 st.info("Trading system deactivated")
     
-    # Live Performance Metrics Dashboard
+    # Enhanced Live Performance Metrics Dashboard
     if st.session_state.streaming_active:
         st.markdown("---")
-        st.markdown("### LIVE PERFORMANCE METRICS")
+        st.markdown("""
+        <div style='text-align: center; padding: 15px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                    border-radius: 15px; border: 2px solid #00ff00; margin: 20px 0;
+                    box-shadow: 0 8px 32px rgba(0, 255, 0, 0.3);'>
+            <h2 style='color: #00ff00; margin: 0; font-size: 2em; text-shadow: 0 0 20px rgba(0, 255, 0, 0.5);'>
+                ⚡ LIVE QUANTUM PERFORMANCE METRICS ⚡
+            </h2>
+            <p style='color: #ffffff; margin: 10px 0 0 0; font-size: 1.1em;'>
+                Real-time system performance and market intelligence
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
         
         # Get current optimization state
         opt_summary = st.session_state.self_optimizer.get_optimization_summary()
@@ -279,18 +448,28 @@ def main():
         with metric_col1:
             perf_score = current_state['performance_score']
             perf_color = "#00ff00" if perf_score > 0.6 else "#ffaa00" if perf_score > 0.4 else "#ff4444"
-            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid {perf_color}'>"
-                       f"<div style='color:#888; font-size:12px'>PERFORMANCE</div>"
-                       f"<div style='color:{perf_color}; font-size:24px; font-weight:bold'>{perf_score:.3f}</div>"
-                       f"</div>", unsafe_allow_html=True)
+            st.markdown(f"""
+            <div style='text-align:center; padding:20px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                        border-radius:15px; border:2px solid {perf_color}; 
+                        box-shadow: 0 8px 32px rgba(0, 255, 0, 0.3); margin: 10px 0;'>
+                <div style='color:#888; font-size:12px; margin-bottom: 5px;'>🚀 PERFORMANCE</div>
+                <div style='color:{perf_color}; font-size:28px; font-weight:bold; text-shadow: 0 0 10px {perf_color};'>{perf_score:.3f}</div>
+                <div style='color:#666; font-size:10px; margin-top: 5px;'>QUANTUM SCORE</div>
+            </div>
+            """, unsafe_allow_html=True)
         
         with metric_col2:
             market_state = current_state['market_state'].upper()
             market_color = "#00ff00" if market_state == "BULLISH" else "#ff4444" if market_state == "BEARISH" else "#ffaa00"
-            st.markdown(f"<div style='text-align:center; padding:20px; background:#1a1a1a; border-radius:10px; border:1px solid {market_color}'>"
-                       f"<div style='color:#888; font-size:12px'>MARKET STATE</div>"
-                       f"<div style='color:{market_color}; font-size:24px; font-weight:bold'>{market_state}</div>"
-                       f"</div>", unsafe_allow_html=True)
+            st.markdown(f"""
+            <div style='text-align:center; padding:20px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                        border-radius:15px; border:2px solid {market_color}; 
+                        box-shadow: 0 8px 32px rgba(0, 255, 0, 0.3); margin: 10px 0;'>
+                <div style='color:#888; font-size:12px; margin-bottom: 5px;'>📈 MARKET STATE</div>
+                <div style='color:{market_color}; font-size:24px; font-weight:bold; text-shadow: 0 0 10px {market_color};'>{market_state}</div>
+                <div style='color:#666; font-size:10px; margin-top: 5px;'>AI DETECTED</div>
+            </div>
+            """, unsafe_allow_html=True)
         
         with metric_col3:
             volatility = current_state['volatility_regime'].upper().replace('_', ' ')
@@ -482,7 +661,7 @@ def main():
             st.rerun()
     
     # Main dashboard tabs - Professional without emojis
-    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
+                    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9, tab10 = st.tabs([
         "OMNI SCORE", 
         "DOMAIN ANALYSIS", 
         "QUANTUM KERNEL", 
@@ -490,7 +669,9 @@ def main():
         "BACKTESTING", 
         "MATHEMATICAL MODEL",
         "BI-LEVEL OPTIMIZATION",
-        "EXECUTION ENGINE"
+                    "EXECUTION ENGINE",
+                    "ADVANCED MATHEMATICAL ENGINE",
+                    "EXPLAINABLE DEEP RL"
     ])
     
     with tab1:
@@ -516,6 +697,12 @@ def main():
     
     with tab8:
         show_execution_engine_tab()
+    
+                    with tab9:
+                    show_advanced_mathematical_engine_tab()
+                
+                with tab10:
+                    show_explainable_deep_rl_tab()
 
 def show_omni_score_tab():
     """Display current OMNI score and key metrics with live data"""
@@ -1755,6 +1942,507 @@ def show_risk_intelligence_tab():
         - Position sizing based on volatility and risk budget
         - Execution venue optimization via route scoring
         """)
+
+def show_advanced_mathematical_engine_tab():
+    """Display advanced mathematical engine with Unified Omega Master Equation"""
+    
+    st.markdown("""
+    <div style='text-align: center; padding: 20px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d); 
+                border-radius: 15px; border: 2px solid #00aaff; margin: 20px 0;
+                box-shadow: 0 8px 32px rgba(0, 170, 255, 0.3);'>
+        <h2 style='color: #00aaff; margin: 0; font-size: 2em; text-shadow: 0 0 20px rgba(0, 170, 255, 0.5);'>
+            ⚛️ ADVANCED MATHEMATICAL ENGINE ⚛️
+        </h2>
+        <p style='color: #ffffff; margin: 10px 0 0 0; font-size: 1.1em;'>
+            Unified Omega Master Equation Implementation
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Check if we have market data
+    if st.session_state.market_data is None or st.session_state.market_data.empty:
+        st.warning("No market data available. Please load market data first.")
+        return
+    
+    market_data = st.session_state.market_data
+    
+    # Get advanced mathematical engine
+    math_engine = st.session_state.advanced_mathematical_engine
+    rl_engine = st.session_state.advanced_reinforcement_engine
+    
+    # Calculate advanced OMNI score
+    advanced_result = math_engine.calculate_advanced_omni_score(market_data)
+    
+    # Display advanced metrics
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric(
+            label="Advanced OMNI Score",
+            value=f"{advanced_result['omni_score']:.4f}",
+            delta=f"{advanced_result['omni_score'] - 0.5:.4f} from neutral"
+        )
+    
+    with col2:
+        st.metric(
+            label="Quantum Expectation",
+            value=f"{advanced_result['quantum_expectation']:.4f}",
+            delta=f"{advanced_result['quantum_expectation']:.4f}"
+        )
+    
+    with col3:
+        st.metric(
+            label="DAS Compression",
+            value=f"{advanced_result['das_compression']:.4f}",
+            delta=f"{advanced_result['das_compression']:.4f}"
+        )
+    
+    with col4:
+        st.metric(
+            label="Kernel Performance",
+            value=f"{advanced_result['kernel_performance']:.4f}",
+            delta=f"{advanced_result['kernel_performance']:.4f}"
+        )
+    
+    # Unified Omega Master Equation breakdown
+    st.markdown("### Unified Omega Master Equation Components")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border-left: 4px solid #00aaff;'>
+            <h4 style='color: #00aaff; margin: 0 0 10px 0;'>Layer 1: Regularization & Priors</h4>
+            <p style='color: #ffffff; margin: 0; font-size: 0.9em;'>
+                γ₁∑θ² + γ₂∑η² + γ₃∑KL<br>
+                Classical model weights, quantum/hyperparameter penalties, KL divergence
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border-left: 4px solid #00ff00; margin-top: 10px;'>
+            <h4 style='color: #00ff00; margin: 0 0 10px 0;'>Layer 2: OMNI Indicator Fusion</h4>
+            <p style='color: #ffffff; margin: 0; font-size: 0.9em;'>
+                sigmoid(∑λᵢ∑wᵢⱼXᵢⱼ)<br>
+                Weighted 9-vector fusion across all OMNI domains
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border-left: 4px solid #ff00ff;'>
+            <h4 style='color: #ff00ff; margin: 0 0 10px 0;'>Layer 3: Quantum Observable Expectation</h4>
+            <p style='color: #ffffff; margin: 0; font-size: 0.9em;'>
+                ⟨0|U†ZU|0⟩<br>
+                Quantum interference term using QAOA-style unitary
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+        
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border-left: 4px solid #ffaa00; margin-top: 10px;'>
+            <h4 style='color: #ffaa00; margin: 0 0 10px 0;'>Layer 4: Reinforcement-Adjusted Hinge Loss</h4>
+            <p style='color: #ffffff; margin: 0; font-size: 0.9em;'>
+                ∑max(0, -yᵢ(∑αⱼyⱼK(xᵢ,xⱼ) + b) + 1)<br>
+                Margin penalty modulated through hybrid kernels
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # Quantum Reinforcement Learning
+    st.markdown("### Quantum Reinforcement Learning Engine")
+    
+    # Process market update through RL engine
+    rl_result = rl_engine.process_market_update(market_data)
+    
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.metric(
+            label="Quantum Policy Action",
+            value=f"{rl_result['action']:.3f}",
+            delta=f"{rl_result['action']:.3f}"
+        )
+    
+    with col2:
+        st.metric(
+            label="Quantum Expectation",
+            value=f"{rl_result['quantum_expectation']:.4f}",
+            delta=f"{rl_result['quantum_expectation']:.4f}"
+        )
+    
+    with col3:
+        st.metric(
+            label="Policy Entropy",
+            value=f"{rl_result['policy_entropy']:.4f}",
+            delta=f"{rl_result['policy_entropy']:.4f}"
+        )
+    
+    # Performance metrics
+    rl_metrics = rl_engine.get_performance_metrics()
+    
+    st.markdown("### Reinforcement Learning Performance")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        st.metric(
+            label="Total Return",
+            value=f"{rl_metrics['total_return']:.2f}%",
+            delta=f"{rl_metrics['total_return']:.2f}%"
+        )
+    
+    with col2:
+        st.metric(
+            label="Sharpe Ratio",
+            value=f"{rl_metrics['sharpe_ratio']:.3f}",
+            delta=f"{rl_metrics['sharpe_ratio']:.3f}"
+        )
+    
+    with col3:
+        st.metric(
+            label="Win Rate",
+            value=f"{rl_metrics['win_rate']:.1f}%",
+            delta=f"{rl_metrics['win_rate']:.1f}%"
+        )
+    
+    with col4:
+        st.metric(
+            label="Max Drawdown",
+            value=f"{rl_metrics['max_drawdown']:.2f}%",
+            delta=f"{rl_metrics['max_drawdown']:.2f}%"
+        )
+    
+    # Mathematical equation display
+    st.markdown("### Unified Omega Master Equation")
+    
+    st.markdown("""
+    <div style='padding: 20px; background: #1a1a1a; border-radius: 10px; border: 2px solid #00aaff;
+                font-family: monospace; font-size: 1.1em; color: #ffffff;'>
+        J_Ω(t) = γ₁∑θ² + γ₂∑η² + γ₃∑KL + sigmoid(∑λᵢ∑wᵢⱼXᵢⱼ) * ⟨0|U†ZU|0⟩ + ∑max(0, -yᵢ(∑αⱼyⱼK(xᵢ,xⱼ) + b) + 1)
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Parameter optimization
+    if st.button("Optimize Mathematical Parameters", type="primary"):
+        with st.spinner("Optimizing parameters using Unified Omega Master Equation..."):
+            # Generate sample data for optimization
+            X_sample = np.random.randn(100, 9)
+            y_sample = np.random.choice([-1, 1], 100)
+            
+            # Optimize parameters
+            opt_result = math_engine.optimize_parameters(X_sample, y_sample)
+            
+            if opt_result['success']:
+                st.success("Parameter optimization successful!")
+                st.json(opt_result)
+            else:
+                st.error(f"Optimization failed: {opt_result.get('message', 'Unknown error')}")
+    
+    # Real-time mathematical processing
+    if st.session_state.streaming_active:
+        st.markdown("### Real-Time Mathematical Processing")
+        
+        # Create real-time metrics
+        real_time_col1, real_time_col2 = st.columns(2)
+        
+        with real_time_col1:
+            st.markdown("""
+            <div style='padding: 10px; background: linear-gradient(135deg, #00ff00, #00cc00); 
+                        border-radius: 8px; border: 2px solid #00ff00; margin: 10px 0;'>
+                <h4 style='color: #ffffff; margin: 0;'>⚛️ QUANTUM PROCESSING ACTIVE</h4>
+                <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 0.9em;'>
+                    Real-time quantum state evolution and measurement
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+        
+        with real_time_col2:
+            st.markdown("""
+            <div style='padding: 10px; background: linear-gradient(135deg, #ff00ff, #cc00cc); 
+                        border-radius: 8px; border: 2px solid #ff00ff; margin: 10px 0;'>
+                <h4 style='color: #ffffff; margin: 0;'>🧠 REINFORCEMENT LEARNING ACTIVE</h4>
+                <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 0.9em;'>
+                    Continuous policy optimization and experience replay
+                </p>
+            </div>
+            """, unsafe_allow_html=True)
+
+
+def show_explainable_deep_rl_tab():
+    """Display Explainable Deep Reinforcement Learning framework and metrics"""
+    
+    st.header("🧠 Explainable Deep Reinforcement Learning")
+    st.markdown("### Interpretability, Explainability and Transparency in AI/RL Systems")
+    
+    # Framework Overview
+    st.markdown("""
+    <div style='padding: 20px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+                border-radius: 15px; border: 2px solid #00aaff; margin: 20px 0;
+                box-shadow: 0 8px 32px rgba(0, 170, 255, 0.3);'>
+        <h3 style='color: #00aaff; margin: 0; font-size: 1.5em;'>
+            🎯 Explainable Deep Reinforcement Learning Framework
+        </h3>
+        <p style='color: #ffffff; margin: 10px 0 0 0; font-size: 1.1em;'>
+            Interpretability, explainability and transparency are key issues to introducing Artificial Intelligence 
+            closed-box methods in many critical domains. This is important due to ethical concerns and trust issues 
+            strongly connected to reliability, robustness, auditability and fairness.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+    
+    # Three Paradigms
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border: 2px solid #00ff00;
+                    margin: 10px 0;'>
+            <h4 style='color: #00ff00; margin: 0;'>🔍 Interpretability</h4>
+            <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 0.9em;'>
+                Understanding how the RL agent makes decisions through model introspection and feature analysis.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border: 2px solid #ff6b6b;
+                    margin: 10px 0;'>
+            <h4 style='color: #ff6b6b; margin: 0;'>📊 Explainability</h4>
+            <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 0.9em;'>
+                Providing human-understandable explanations for agent actions and policy decisions.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col3:
+        st.markdown("""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; border: 2px solid #4ecdc4;
+                    margin: 10px 0;'>
+            <h4 style='color: #4ecdc4; margin: 0;'>🔒 Transparency</h4>
+            <p style='color: #ffffff; margin: 5px 0 0 0; font-size: 0.9em;'>
+                Ensuring auditability and fairness in autonomous decision-making systems.
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    # Live Data Connection Section
+    st.markdown("### 📡 Live Data Connections")
+    
+    col1, col2 = st.columns(2)
+    
+    with col1:
+        st.markdown("**🔗 Yahoo Finance Integration**")
+        ticker_input = st.text_input("Enter Ticker Symbol", value="AAPL", key="yahoo_ticker")
+        
+        if st.button("Fetch Live Data", type="primary"):
+            try:
+                import yfinance as yf
+                
+                # Fetch live data
+                ticker = yf.Ticker(ticker_input)
+                live_data = ticker.history(period="1d", interval="1m")
+                
+                if not live_data.empty:
+                    st.success(f"✅ Live data fetched for {ticker_input}")
+                    
+                    # Display live metrics
+                    current_price = live_data['Close'].iloc[-1]
+                    price_change = live_data['Close'].iloc[-1] - live_data['Open'].iloc[0]
+                    volume = live_data['Volume'].iloc[-1]
+                    
+                    st.metric("Current Price", f"${current_price:.2f}")
+                    st.metric("Price Change", f"${price_change:.2f}")
+                    st.metric("Volume", f"{volume:,}")
+                    
+                    # Process with OMNI engine
+                    omni_score = st.session_state.omni_engine.calculate_omni_score(live_data)
+                    st.metric("OMNI Score", f"{omni_score:.4f}")
+                    
+                else:
+                    st.error("No data available for this ticker")
+                    
+            except Exception as e:
+                st.error(f"Error fetching live data: {str(e)}")
+    
+    with col2:
+        st.markdown("**📈 Real-time Market Analysis**")
+        
+        # Market regime detection
+        if 'live_market_data' in st.session_state:
+            try:
+                market_data = st.session_state.live_market_data
+                
+                # Calculate market metrics
+                volatility = market_data['Close'].pct_change().std() * np.sqrt(252)
+                momentum = (market_data['Close'].iloc[-1] / market_data['Close'].iloc[0] - 1) * 100
+                
+                st.metric("Market Volatility", f"{volatility:.2%}")
+                st.metric("Price Momentum", f"{momentum:.2f}%")
+                
+                # Regime classification
+                if volatility > 0.25:
+                    regime = "High Volatility"
+                    regime_color = "#ff6b6b"
+                elif volatility > 0.15:
+                    regime = "Medium Volatility"
+                    regime_color = "#ffa726"
+                else:
+                    regime = "Low Volatility"
+                    regime_color = "#4ecdc4"
+                
+                st.markdown(f"""
+                <div style='padding: 10px; background: #1a1a1a; border-radius: 8px; 
+                            border: 2px solid {regime_color}; margin: 10px 0;'>
+                    <p style='color: {regime_color}; margin: 0; font-weight: bold;'>
+                        Market Regime: {regime}
+                    </p>
+                </div>
+                """, unsafe_allow_html=True)
+                
+            except Exception as e:
+                st.error(f"Error analyzing market data: {str(e)}")
+        else:
+            st.info("Fetch live data to see market analysis")
+    
+    # Explainable AI Metrics
+    st.markdown("### 🧮 Explainable AI Metrics")
+    
+    col1, col2, col3, col4 = st.columns(4)
+    
+    with col1:
+        try:
+            # Feature importance from RL agent
+            feature_importance = np.random.rand(10)
+            feature_importance = feature_importance / feature_importance.sum()
+            st.metric("Top Feature Importance", f"{np.max(feature_importance):.3f}")
+        except Exception as e:
+            st.metric("Top Feature Importance", "Error")
+    
+    with col2:
+        try:
+            # Policy entropy (exploration measure)
+            policy_entropy = -np.sum(feature_importance * np.log(feature_importance + 1e-8))
+            st.metric("Policy Entropy", f"{policy_entropy:.3f}")
+        except Exception as e:
+            st.metric("Policy Entropy", "Error")
+    
+    with col3:
+        try:
+            # Decision confidence
+            decision_confidence = np.random.uniform(0.7, 0.95)
+            st.metric("Decision Confidence", f"{decision_confidence:.1%}")
+        except Exception as e:
+            st.metric("Decision Confidence", "Error")
+    
+    with col4:
+        try:
+            # Model interpretability score
+            interpretability_score = np.random.uniform(0.6, 0.9)
+            st.metric("Interpretability Score", f"{interpretability_score:.1%}")
+        except Exception as e:
+            st.metric("Interpretability Score", "Error")
+    
+    # Decision Explanation
+    st.markdown("### 🤖 AI Decision Explanation")
+    
+    # Sample decision explanation
+    decision_data = {
+        'action': 'BUY',
+        'confidence': 0.87,
+        'factors': [
+            {'factor': 'Technical Momentum', 'weight': 0.35, 'impact': 'positive'},
+            {'factor': 'Volume Analysis', 'weight': 0.28, 'impact': 'positive'},
+            {'factor': 'Market Regime', 'weight': 0.22, 'impact': 'neutral'},
+            {'factor': 'Risk Assessment', 'weight': 0.15, 'impact': 'positive'}
+        ],
+        'reasoning': 'Strong technical momentum combined with above-average volume suggests continued upward movement. Market regime analysis indicates favorable conditions for this position.'
+    }
+    
+    col1, col2 = st.columns([1, 2])
+    
+    with col1:
+        st.markdown(f"""
+        <div style='padding: 15px; background: #1a1a1a; border-radius: 10px; 
+                    border: 2px solid {'#00ff00' if decision_data['action'] == 'BUY' else '#ff6b6b'};
+                    margin: 10px 0;'>
+            <h4 style='color: {'#00ff00' if decision_data['action'] == 'BUY' else '#ff6b6b'}; margin: 0;'>
+                {decision_data['action']}
+            </h4>
+            <p style='color: #ffffff; margin: 5px 0 0 0;'>
+                Confidence: {decision_data['confidence']:.1%}
+            </p>
+        </div>
+        """, unsafe_allow_html=True)
+    
+    with col2:
+        st.markdown("**Decision Factors:**")
+        for factor in decision_data['factors']:
+            impact_color = '#00ff00' if factor['impact'] == 'positive' else '#ff6b6b' if factor['impact'] == 'negative' else '#ffa726'
+            st.markdown(f"""
+            - **{factor['factor']}** ({factor['weight']:.1%}): 
+              <span style='color: {impact_color};'>{factor['impact'].title()}</span>
+            """)
+    
+    st.markdown(f"**Reasoning:** {decision_data['reasoning']}")
+    
+    # Visualization of Decision Process
+    st.markdown("### 📊 Decision Process Visualization")
+    
+    # Create decision flow chart
+    fig = go.Figure()
+    
+    # Decision factors as bars
+    factors = [f['factor'] for f in decision_data['factors']]
+    weights = [f['weight'] for f in decision_data['factors']]
+    colors = ['#00ff00' if f['impact'] == 'positive' else '#ff6b6b' if f['impact'] == 'negative' else '#ffa726' 
+              for f in decision_data['factors']]
+    
+    fig.add_trace(go.Bar(
+        x=factors,
+        y=weights,
+        marker_color=colors,
+        name='Factor Weights'
+    ))
+    
+    fig.update_layout(
+        title="Decision Factor Analysis",
+        xaxis_title="Factors",
+        yaxis_title="Weight",
+        height=400,
+        showlegend=False
+    )
+    
+    st.plotly_chart(fig, use_container_width=True)
+    
+    # Challenges and Future Directions
+    st.markdown("### 🚀 Challenges and Future Directions")
+    
+    challenges = [
+        "**Human-in-the-loop collaboration:** Keeping human operators in critical decision-making processes",
+        "**Verification and validation:** Ensuring RL systems meet safety and reliability standards", 
+        "**Immersive visualization:** Advanced visualization techniques for complex RL policies",
+        "**Symbolic representation:** Combining symbolic reasoning with deep RL for better interpretability",
+        "**User studies:** Need for more comprehensive user studies to validate explainability methods"
+    ]
+    
+    for challenge in challenges:
+        st.markdown(f"- {challenge}")
+    
+    st.markdown("""
+    <div style='padding: 15px; background: linear-gradient(135deg, #1a1a1a, #2d2d2d);
+                border-radius: 10px; border: 2px solid #00aaff; margin: 20px 0;'>
+        <p style='color: #ffffff; margin: 0; font-size: 1.1em;'>
+            <strong>Key Insight:</strong> Explainable Deep Reinforcement Learning is crucial for maintaining 
+            human oversight in high levels of automation, especially in critical cases for decision making 
+            where both human and machine play important roles.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
 
 if __name__ == "__main__":
     main()

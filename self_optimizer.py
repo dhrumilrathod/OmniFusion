@@ -644,14 +644,24 @@ class SelfOrganizingOptimizer:
     
     def get_optimization_summary(self) -> Dict:
         """Get summary of current optimization state"""
-        return {
-            'current_state': self.current_state.to_dict(),
-            'performance_history': [s.to_dict() for s in self.performance_history[-10:]],
-            'optimization_running': self.optimization_running,
-            'total_iterations': self.current_state.optimization_iteration,
-            'average_performance': np.mean([s.performance_score for s in self.performance_history[-10:]])
-                                 if self.performance_history else 0.0
-        }
+        try:
+            return {
+                'current_state': self.current_state.to_dict(),
+                'performance_history': [s.to_dict() for s in self.performance_history[-10:]],
+                'optimization_running': self.optimization_running,
+                'total_iterations': self.current_state.optimization_iteration,
+                'average_performance': np.mean([s.performance_score for s in self.performance_history[-10:]])
+                                     if self.performance_history else 0.0
+            }
+        except Exception as e:
+            logger.error(f"Error in get_optimization_summary: {str(e)}")
+            return {
+                'current_state': self.current_state.to_dict(),
+                'performance_history': [],
+                'optimization_running': self.optimization_running,
+                'total_iterations': self.current_state.optimization_iteration,
+                'average_performance': 0.0
+            }
     
     def adaptive_learning(self, feedback: float):
         """

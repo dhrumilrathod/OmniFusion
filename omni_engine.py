@@ -52,7 +52,7 @@ class OMNIEngine:
     
     def extract_domain_features(self, data):
         """
-        Extract features for each of the 9 intelligence domains
+        Extract features for each of the 9 intelligence domains with proper scaling
         
         Args:
             data: Dictionary or Series containing market data
@@ -62,78 +62,91 @@ class OMNIEngine:
         """
         features = {}
         
-        # Domain 1: Price Action
+        # Helper function to normalize features
+        def normalize_feature(value, min_val, max_val, default=0.0):
+            if value is None:
+                return default
+            # Normalize to [-1, 1] range
+            normalized = 2 * (value - min_val) / (max_val - min_val) - 1
+            return np.clip(normalized, -1, 1)
+        
+        # Domain 1: Price Action (normalized)
+        close_price = data.get('close', 100.0)
+        price_range = (data.get('high', close_price * 1.02) - data.get('low', close_price * 0.98)) / close_price
+        price_change = (data.get('close', close_price) - data.get('open', close_price * 0.99)) / close_price
+        
         features['domain_1'] = np.array([
-            data.get('price', 100.0),
-            data.get('high', 102.0) - data.get('low', 98.0),  # Range
-            data.get('close', 100.0) - data.get('open', 99.0),  # Price change
-            data.get('rsi', 50.0),
-            data.get('macd', 0.0)
+            normalize_feature(close_price, 10, 1000),  # Price
+            normalize_feature(price_range, 0, 0.1),    # Range
+            normalize_feature(price_change, -0.1, 0.1), # Price change
+            normalize_feature(data.get('rsi', 50.0), 20, 80),  # RSI
+            normalize_feature(data.get('macd', 0.0), -0.2, 0.2)  # MACD
         ])
         
-        # Domain 2: Volume
+        # Domain 2: Volume (normalized)
+        volume = data.get('volume', 1000000)
         features['domain_2'] = np.array([
-            data.get('volume', 1000000),
-            data.get('vwap', 100.0),
-            data.get('volume_sma', 1000000),
-            data.get('obv', 0.0)
+            normalize_feature(np.log(volume), 10, 20),  # Log volume
+            normalize_feature(data.get('vwap', close_price), 10, 1000),  # VWAP
+            normalize_feature(np.log(data.get('volume_sma', volume)), 10, 20),  # Log volume SMA
+            normalize_feature(data.get('obv', 0.0), -1e6, 1e6)  # OBV
         ])
         
-        # Domain 3: Fundamentals
+        # Domain 3: Fundamentals (normalized)
         features['domain_3'] = np.array([
-            data.get('pe_ratio', 15.0),
-            data.get('market_cap', 1e9),
-            data.get('dividend_yield', 0.02),
-            data.get('book_value', 50.0)
+            normalize_feature(data.get('pe_ratio', 15.0), 5, 50),  # P/E ratio
+            normalize_feature(np.log(data.get('market_cap', 1e9)), 20, 30),  # Log market cap
+            normalize_feature(data.get('dividend_yield', 0.02), 0, 0.1),  # Dividend yield
+            normalize_feature(data.get('book_value', 50.0), 10, 200)  # Book value
         ])
         
-        # Domain 4: Quantitative
+        # Domain 4: Quantitative (normalized)
         features['domain_4'] = np.array([
-            data.get('volatility', 0.2),
-            data.get('beta', 1.0),
-            data.get('correlation', 0.5),
-            data.get('skewness', 0.0),
-            data.get('kurtosis', 3.0)
+            normalize_feature(data.get('volatility', 0.2), 0.05, 0.5),  # Volatility
+            normalize_feature(data.get('beta', 1.0), 0.5, 2.0),  # Beta
+            normalize_feature(data.get('correlation', 0.5), -0.5, 0.5),  # Correlation
+            normalize_feature(data.get('skewness', 0.0), -2, 2),  # Skewness
+            normalize_feature(data.get('kurtosis', 3.0), 1, 10)  # Kurtosis
         ])
         
-        # Domain 5: Order Flow
+        # Domain 5: Order Flow (normalized)
         features['domain_5'] = np.array([
-            data.get('bid_ask_spread', 0.01),
-            data.get('order_imbalance', 0.0),
-            data.get('large_trades', 100),
-            data.get('tick_direction', 0.0)
+            normalize_feature(data.get('bid_ask_spread', 0.01), 0.0001, 0.1),  # Spread
+            normalize_feature(data.get('order_imbalance', 0.0), -0.5, 0.5),  # Order imbalance
+            normalize_feature(data.get('large_trades', 100), 0, 1000),  # Large trades
+            normalize_feature(data.get('tick_direction', 0.0), -1, 1)  # Tick direction
         ])
         
-        # Domain 6: Sentiment
+        # Domain 6: Sentiment (normalized)
         features['domain_6'] = np.array([
-            data.get('sentiment_score', 0.5),
-            data.get('news_sentiment', 0.0),
-            data.get('social_mentions', 1000),
-            data.get('analyst_rating', 3.0)
+            normalize_feature(data.get('sentiment_score', 0.5), -1, 1),  # Sentiment
+            normalize_feature(data.get('news_sentiment', 0.0), -1, 1),  # News sentiment
+            normalize_feature(data.get('social_mentions', 1000), 0, 10000),  # Social mentions
+            normalize_feature(data.get('analyst_rating', 3.0), 1, 5)  # Analyst rating
         ])
         
-        # Domain 7: Liquidity
+        # Domain 7: Liquidity (normalized)
         features['domain_7'] = np.array([
-            data.get('liquidity_ratio', 1.0),
-            data.get('depth', 10000),
-            data.get('turnover', 0.1),
-            data.get('impact_cost', 0.001)
+            normalize_feature(data.get('liquidity_score', 0.7), 0, 1),  # Liquidity score
+            normalize_feature(np.log(data.get('market_depth', 10000)), 8, 15),  # Log depth
+            normalize_feature(data.get('turnover', 0.1), 0, 1),  # Turnover
+            normalize_feature(data.get('spread_estimate', 0.001), 0.0001, 0.01)  # Impact cost
         ])
         
-        # Domain 8: ML Predictions
+        # Domain 8: ML Predictions (normalized)
         features['domain_8'] = np.array([
-            data.get('ml_prediction_1', 0.5),
-            data.get('ml_prediction_2', 0.5),
-            data.get('ml_confidence', 0.8),
-            data.get('ensemble_score', 0.6)
+            normalize_feature(data.get('ml_prediction', 0.5), 0, 1),  # ML prediction
+            normalize_feature(data.get('neural_confidence', 0.8), 0, 1),  # Neural confidence
+            normalize_feature(data.get('ensemble_score', 0.6), 0, 1),  # Ensemble score
+            normalize_feature(data.get('prediction_confidence', 0.7), 0, 1)  # Prediction confidence
         ])
         
-        # Domain 9: Behavioral
+        # Domain 9: Behavioral (normalized)
         features['domain_9'] = np.array([
-            data.get('fear_greed_index', 50.0),
-            data.get('volatility_smile', 0.0),
-            data.get('put_call_ratio', 1.0),
-            data.get('insider_trading', 0.0)
+            normalize_feature(data.get('behavioral_score', 0.0), -1, 1),  # Behavioral score
+            normalize_feature(data.get('momentum_score', 0.0), -1, 1),  # Momentum
+            normalize_feature(data.get('mean_reversion_score', 0.0), -1, 1),  # Mean reversion
+            normalize_feature(data.get('fear_greed_index', 50.0), 0, 100)  # Fear/Greed index
         ])
         
         return features
@@ -189,8 +202,12 @@ class OMNIEngine:
         # Sum all domain contributions
         total_sum = sum(domain_sums.values())
         
-        # Apply sigmoid activation
-        omni_score = expit(total_sum)
+        # Apply proper scaling to ensure sigmoid works correctly
+        # Scale the total sum to a reasonable range for sigmoid
+        scaled_sum = np.tanh(total_sum / 10.0)  # Scale down by factor of 10 for more variance
+        
+        # Apply sigmoid activation with proper scaling
+        omni_score = expit(scaled_sum)
         
         return omni_score
     
@@ -244,9 +261,18 @@ class OMNIEngine:
         if len(data_series) == 0:
             return 0.0
         
-        ewma = data_series[0]
-        for value in data_series[1:]:
-            ewma = alpha * value + (1 - alpha) * ewma
+        # Handle both pandas Series and numpy arrays
+        if hasattr(data_series, 'iloc'):
+            # Pandas Series
+            ewma = data_series.iloc[0]
+            for i in range(1, len(data_series)):
+                value = data_series.iloc[i]
+                ewma = alpha * value + (1 - alpha) * ewma
+        else:
+            # Numpy array or list
+            ewma = data_series[0]
+            for value in data_series[1:]:
+                ewma = alpha * value + (1 - alpha) * ewma
         
         return ewma
     
